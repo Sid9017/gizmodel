@@ -1,0 +1,15 @@
+# Virtual environments
+.venv*/
+venv/
+
+# Cloned upstream repos & downloaded weights
+third_party/
+weights/
+models/
+
+# Heavy raw 3D outputs & intermediate caches (keep curated results/ tracked)
+outputs/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store

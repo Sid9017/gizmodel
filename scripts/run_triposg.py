@@ -14,7 +14,13 @@ from pathlib import Path
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 ROOT = Path(__file__).resolve().parent.parent
-TRIPOSG_REPO = ROOT / "third_party" / "TripoSG"
+_RT_ENV = os.environ.get("GIZMODEL_RUNTIME_DIR")
+RUNTIME = Path(_RT_ENV).expanduser().resolve() if _RT_ENV else ROOT
+TRIPOSG_REPO = (
+    RUNTIME / "third_party" / "TripoSG"
+    if (RUNTIME / "third_party" / "TripoSG").exists()
+    else ROOT / "third_party" / "TripoSG"
+)
 sys.path.insert(0, str(TRIPOSG_REPO))
 sys.path.insert(0, str(TRIPOSG_REPO / "scripts"))
 
@@ -99,7 +105,7 @@ def main() -> None:
     }
     dtype = dtype_map[args.dtype]
 
-    weights_root = ROOT / "weights"
+    weights_root = RUNTIME / "weights" if (RUNTIME / "weights").exists() else ROOT / "weights"
     triposg_dir = weights_root / "TripoSG"
     rmbg_dir = weights_root / "RMBG-1.4"
 

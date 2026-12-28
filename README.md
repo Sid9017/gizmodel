@@ -73,3 +73,39 @@ blender -b --python-exit-code 1 --python scripts/eval_blender.py -- \
 # 5. 生成汇总报告与横向对比图
 .venv-hunyuan/bin/python scripts/make_report.py
 ```
+
+## 持续建模服务与 GitHub Actions CI（形态 B）
+
+本机作为 7×24 M2 Ultra 建模节点运行两层常驻 `LaunchAgent`（均开启 `ProcessType=Interactive` 保证 60 核 Metal GPU 全速）：
+
+1. **本机单槽 FIFO 建模服务（`dev.gizmodel.service`，`http://127.0.0.1:18765`）**
+   - 持久化运行时目录：`~/.local/gizmodel-runtime/`（与临时 worktree 解耦，缓存权重与双虚拟环境，零冷启动）。
+   - 提供 Web 仪表盘（支持网页上传参考图、查看队列与一键打开单任务 3D 展厅）与 REST API（`POST /api/jobs`、`GET /api/jobs/<id>`）。
+   - 严格单槽 FIFO 串行消费 Metal GPU，每阶段独立子进程隔离释放显存，避免本机 Agent 与 CI 任务互相抢卡。
+2. **GitHub Actions Self-Hosted Runner（`~/.local/actions-runner-gizmodel/`）**
+   - 挂载到私有仓库 `Sid9017/gizmodel`（标签：`self-hosted,macOS,ARM64,m2-ultra,gizmodel`）。
+   - CI workflow [`.github/workflows/generate-3d.yml`](.github/workflows/generate-3d.yml) 通过 `scripts/submit_job.py` 向同一本机队列提交任务，自动产出并上传 40K PBR GLB、10K 低模 GLB、Cycles 多视角质检图与独立 3D `showcase.html` Artifact。
+
+### 安装与运维
+
+```bash
+# 安装/更新持久化运行时与 LaunchAgent 服务
+bash scripts/install_service.sh
+
+# 注册/重启 GitHub Self-Hosted Runner（内置安全护栏：拒绝挂到 Public 仓）
+bash scripts/install_runner.sh Sid9017/gizmodel
+
+# 本地命令行直接提交一个建模任务并拉回产物
+python3 scripts/submit_job.py \
+  --image inputs/01_hard_surface_chest.png \
+  --pipeline triposg+hy2.1 \
+  --name my-chest \
+  --out-dir ./my_output
+
+# 通过 GitHub Actions CI 远程触发建模
+gh workflow run generate-3d.yml -R Sid9017/gizmodel \
+  -f image_path=inputs/02_character_fox_knight.png \
+  -f pipeline=triposg+hy2.1 \
+  -f name=ci-fox-knight
+```
+

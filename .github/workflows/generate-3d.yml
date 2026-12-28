@@ -1,0 +1,141 @@
+name: Generate 3D Asset (Local M2 Ultra GPU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_path:
+        description: "Repo-relative image path (e.g. inputs/01_hard_surface_chest.png). Leave empty if using image_url."
+        required: false
+        default: "inputs/01_hard_surface_chest.png"
+        type: string
+      image_url:
+        description: "Optional HTTP(S) image URL (overrides image_path if provided)"
+        required: false
+        default: ""
+        type: string
+      name:
+        description: "Asset name slug for output artifact"
+        required: false
+        default: ""
+        type: string
+      pipeline:
+        description: "3D generation pipeline"
+        required: true
+        default: "triposg+hy2.1"
+        type: choice
+        options:
+          - triposg+hy2.1
+          - hunyuan2.1
+          - triposg-shape
+      retopo_target:
+        description: "Low-poly Blender decimate + PBR bake target triangles"
+        required: false
+        default: "10000"
+        type: string
+      bake_size:
+        description: "Low-poly baked PBR texture resolution"
+        required: false
+        default: "1024"
+        type: choice
+        options:
+          - "1024"
+          - "2048"
+      seed:
+        description: "Random seed"
+        required: false
+        default: "42"
+        type: string
+  repository_dispatch:
+    types: [generate-3d]
+
+concurrency:
+  group: gizmodel-gpu
+  cancel-in-progress: false
+
+jobs:
+  generate-3d:
+    runs-on: [self-hosted, macOS, ARM64, m2-ultra, gizmodel]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout gizmodel
+        uses: actions/checkout@v4
+
+      - name: Submit job to local M2 Ultra FIFO service
+        id: run
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          IN_IMAGE_PATH: ${{ inputs.image_path }}
+          IN_IMAGE_URL: ${{ inputs.image_url }}
+          IN_NAME: ${{ inputs.name }}
+          IN_PIPELINE: ${{ inputs.pipeline }}
+          IN_RETOPO_TARGET: ${{ inputs.retopo_target }}
+          IN_BAKE_SIZE: ${{ inputs.bake_size }}
+          IN_SEED: ${{ inputs.seed }}
+          DP_IMAGE_PATH: ${{ github.event.client_payload.image_path }}
+          DP_IMAGE_URL: ${{ github.event.client_payload.image_url }}
+          DP_NAME: ${{ github.event.client_payload.name }}
+          DP_PIPELINE: ${{ github.event.client_payload.pipeline }}
+          DP_RETOPO_TARGET: ${{ github.event.client_payload.retopo_target }}
+          DP_BAKE_SIZE: ${{ github.event.client_payload.bake_size }}
+          DP_SEED: ${{ github.event.client_payload.seed }}
+        run: |
+          if [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            IMAGE_PATH="${DP_IMAGE_PATH:-}"
+            IMAGE_URL="${DP_IMAGE_URL:-}"
+            ASSET_NAME="${DP_NAME:-}"
+            PIPELINE="${DP_PIPELINE:-triposg+hy2.1}"
+            RETOPO_TARGET="${DP_RETOPO_TARGET:-10000}"
+            BAKE_SIZE="${DP_BAKE_SIZE:-1024}"
+            SEED="${DP_SEED:-42}"
+          else
+            IMAGE_PATH="${IN_IMAGE_PATH:-}"
+            IMAGE_URL="${IN_IMAGE_URL:-}"
+            ASSET_NAME="${IN_NAME:-}"
+            PIPELINE="${IN_PIPELINE:-triposg+hy2.1}"
+            RETOPO_TARGET="${IN_RETOPO_TARGET:-10000}"
+            BAKE_SIZE="${IN_BAKE_SIZE:-1024}"
+            SEED="${IN_SEED:-42}"
+          fi
+
+          SAFE_ARTIFACT_NAME="$(printf '%s' "${ASSET_NAME:-run-$RUN_ID}" | tr -cs 'A-Za-z0-9._-' '-')"
+          echo "artifact_name=gizmodel-${SAFE_ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+
+          ARGS=(
+            --pipeline "$PIPELINE"
+            --retopo-target "$RETOPO_TARGET"
+            --bake-size "$BAKE_SIZE"
+            --seed "$SEED"
+            --source "github-ci-$RUN_ID"
+            --out-dir "ci_artifact"
+          )
+          if [ -n "$ASSET_NAME" ]; then
+            ARGS+=(--name "$ASSET_NAME")
+          fi
+          if [ -n "$IMAGE_URL" ]; then
+            ARGS+=(--image-url "$IMAGE_URL")
+          else
+            ARGS+=(--image "$IMAGE_PATH")
+          fi
+          python3 scripts/submit_job.py "${ARGS[@]}"
+
+      - name: Publish job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f ci_artifact/summary.md ]; then
+            cat ci_artifact/summary.md >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f ci_artifact/job.log ]; then
+            echo "## Job Failed" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 ci_artifact/job.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload 3D model, renders, and interactive HTML showcase
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.run.outputs.artifact_name }}
+          path: ci_artifact/
+          retention-days: 30

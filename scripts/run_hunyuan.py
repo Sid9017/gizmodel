@@ -14,7 +14,13 @@ import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HY_REPO = ROOT / "third_party" / "Hunyuan3D-2.1-mlx"
+_RT_ENV = os.environ.get("GIZMODEL_RUNTIME_DIR")
+RUNTIME = Path(_RT_ENV).expanduser().resolve() if _RT_ENV else ROOT
+HY_REPO = (
+    RUNTIME / "third_party" / "Hunyuan3D-2.1-mlx"
+    if (RUNTIME / "third_party" / "Hunyuan3D-2.1-mlx").exists()
+    else ROOT / "third_party" / "Hunyuan3D-2.1-mlx"
+)
 sys.path.insert(0, str(HY_REPO / "hy3dshape"))
 sys.path.insert(0, str(HY_REPO / "hy3dpaint"))
 

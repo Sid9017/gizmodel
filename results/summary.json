@@ -1,0 +1,1125 @@
+[
+  {
+    "case_id": "01_hard_surface_chest",
+    "case_title": "\u786c\u8868\u9762\u9053\u5177\uff1a\u84b8\u6c7d\u670b\u514b\u5b9d\u7bb1",
+    "model": "hunyuan",
+    "model_label": "Hunyuan3D-2.1 (MLX)",
+    "generation_metrics": {
+      "model": "hunyuan3d-2.1-mlx",
+      "weights": "dgrauet/hunyuan3d-2.1-mlx",
+      "input_image": "inputs/01_hard_surface_chest.png",
+      "config": {
+        "steps": 50,
+        "guidance": 7.5,
+        "octree_res": 256,
+        "views": 6,
+        "paint_res": 512,
+        "seed": 42,
+        "shape_only": false
+      },
+      "timings_s": {
+        "shape_load": 2.05,
+        "shape_gen": 172.24,
+        "paint_load": 3.69,
+        "paint_gen": 131.58,
+        "total": 309.78
+      },
+      "memory_mb": {
+        "stage1_mlx_peak": 8136.1,
+        "stage1_rss_peak": 7788.2,
+        "stage2_mlx_peak": 15675.8,
+        "stage2_rss_peak": 12923.9,
+        "overall_rss_peak": 12923.9
+      },
+      "outputs": {
+        "shape_glb": "outputs/hunyuan/01_hard_surface_chest/shape.glb",
+        "textured_glb": "outputs/hunyuan/01_hard_surface_chest/textured.glb",
+        "textured_glb_mb": 10.99
+      },
+      "stage1_mesh": {
+        "vertices": 275897,
+        "faces": 551910
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/hunyuan/01_hard_surface_chest/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 29094,
+        "edges": 68217,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 16434,
+        "gltf_connected_components": 1172,
+        "welded_vertices": 19812,
+        "boundary_edges": 34,
+        "non_manifold_edges": 30,
+        "loose_verts": 0,
+        "connected_components": 5,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 10.99,
+        "bbox": {
+          "raw_extent": [
+            1.9889,
+            1.3898,
+            1.4555
+          ],
+          "normalized_extent": [
+            2.0,
+            1.3975,
+            1.4636
+          ],
+          "normalized_scale_factor": 1.0056
+        },
+        "render_s": 5.46,
+        "renders": {
+          "front_3q": "outputs/hunyuan/01_hard_surface_chest/eval/raw_front_3q.png",
+          "right": "outputs/hunyuan/01_hard_surface_chest/eval/raw_right.png",
+          "back_3q": "outputs/hunyuan/01_hard_surface_chest/eval/raw_back_3q.png",
+          "left_3q": "outputs/hunyuan/01_hard_surface_chest/eval/raw_left_3q.png",
+          "wireframe": "outputs/hunyuan/01_hard_surface_chest/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 4948,
+        "edges": 14994,
+        "faces": 9996,
+        "triangles_raw": 9996,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9996,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 44,
+        "gltf_connected_components": 5,
+        "welded_vertices": 4948,
+        "boundary_edges": 44,
+        "non_manifold_edges": 30,
+        "loose_verts": 0,
+        "connected_components": 5,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 3.18,
+        "retopo_bake_s": 2.43,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/hunyuan/01_hard_surface_chest/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/hunyuan/01_hard_surface_chest/eval/retopo_front_3q.png",
+          "back_3q": "outputs/hunyuan/01_hard_surface_chest/eval/retopo_back_3q.png",
+          "wireframe": "outputs/hunyuan/01_hard_surface_chest/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "mesh_objects": 1,
+        "vertices": 4869,
+        "edges": 9734,
+        "faces": 4867,
+        "triangles_raw": 0,
+        "quads_raw": 4867,
+        "ngons_raw": 0,
+        "triangulated_faces": 9734,
+        "quad_ratio": 1.0,
+        "gltf_boundary_edges": 0,
+        "gltf_connected_components": 1,
+        "welded_vertices": 4869,
+        "boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "loose_verts": 0,
+        "connected_components": 1,
+        "is_watertight": true,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_QuadriFlow"
+        ],
+        "textures": [
+          {
+            "name": "QuadriFlow_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "QuadriFlow_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "QuadriFlow_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "QuadriFlow_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 3.27,
+        "status": "ok",
+        "elapsed_s": 3.49,
+        "target_quads": 5000,
+        "glb": "outputs/hunyuan/01_hard_surface_chest/eval/retopo_quad_5000.glb",
+        "renders": {
+          "front_3q": "outputs/hunyuan/01_hard_surface_chest/eval/quad_front_3q.png",
+          "wireframe": "outputs/hunyuan/01_hard_surface_chest/eval/quad_wireframe.png"
+        }
+      }
+    },
+    "sheet": "results/compare_01_hard_surface_chest.png"
+  },
+  {
+    "case_id": "01_hard_surface_chest",
+    "case_title": "\u786c\u8868\u9762\u9053\u5177\uff1a\u84b8\u6c7d\u670b\u514b\u5b9d\u7bb1",
+    "model": "triposg",
+    "model_label": "TripoSG 1.5B (MPS) + HY2.1-Paint (MLX)",
+    "generation_metrics": {
+      "model": "triposg-1.5b-mps+hy2.1-paint-mlx",
+      "weights": "VAST-AI/TripoSG",
+      "input_image": "inputs/01_hard_surface_chest.png",
+      "config": {
+        "device": "mps",
+        "dtype": "float16",
+        "steps": 50,
+        "guidance": 7.0,
+        "seed": 42,
+        "faces": -1
+      },
+      "timings_s": {
+        "weights_sync": 1.24,
+        "shape_load": 5.45,
+        "shape_gen": 176.99,
+        "total": 326.16,
+        "paint_load": 5.43,
+        "paint_gen": 138.18,
+        "paint_stage_total": 143.72
+      },
+      "memory_mb": {
+        "stage1_rss_peak": 6145.8,
+        "stage1_mps_alloc": 3959.1,
+        "overall_rss_peak": 13651.0,
+        "stage2_mlx_peak": 15675.8,
+        "stage2_rss_peak": 13651.0
+      },
+      "stage1_mesh": {
+        "vertices": 960209,
+        "faces": 1920530
+      },
+      "outputs": {
+        "shape_glb": "outputs/triposg/01_hard_surface_chest/shape.glb",
+        "shape_glb_mb": 32.97,
+        "textured_glb": "outputs/triposg/01_hard_surface_chest/textured.glb",
+        "textured_glb_mb": 10.97
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/triposg/01_hard_surface_chest/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 31465,
+        "edges": 70390,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 20783,
+        "gltf_connected_components": 1474,
+        "welded_vertices": 19017,
+        "boundary_edges": 101,
+        "non_manifold_edges": 55,
+        "loose_verts": 0,
+        "connected_components": 9,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 10.97,
+        "bbox": {
+          "raw_extent": [
+            1.9024,
+            1.2826,
+            1.3692
+          ],
+          "normalized_extent": [
+            2.0,
+            1.3484,
+            1.4395
+          ],
+          "normalized_scale_factor": 1.0513
+        },
+        "render_s": 5.15,
+        "renders": {
+          "front_3q": "outputs/triposg/01_hard_surface_chest/eval/raw_front_3q.png",
+          "right": "outputs/triposg/01_hard_surface_chest/eval/raw_right.png",
+          "back_3q": "outputs/triposg/01_hard_surface_chest/eval/raw_back_3q.png",
+          "left_3q": "outputs/triposg/01_hard_surface_chest/eval/raw_left_3q.png",
+          "wireframe": "outputs/triposg/01_hard_surface_chest/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 4987,
+        "edges": 15017,
+        "faces": 9992,
+        "triangles_raw": 9992,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9992,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 119,
+        "gltf_connected_components": 9,
+        "welded_vertices": 4987,
+        "boundary_edges": 119,
+        "non_manifold_edges": 52,
+        "loose_verts": 0,
+        "connected_components": 9,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 3.22,
+        "retopo_bake_s": 2.42,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/triposg/01_hard_surface_chest/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/triposg/01_hard_surface_chest/eval/retopo_front_3q.png",
+          "back_3q": "outputs/triposg/01_hard_surface_chest/eval/retopo_back_3q.png",
+          "wireframe": "outputs/triposg/01_hard_surface_chest/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "status": "skipped_nonmanifold",
+        "pre_faces": 14786,
+        "post_faces": 14786,
+        "elapsed_s": 0.37
+      }
+    },
+    "sheet": "results/compare_01_hard_surface_chest.png"
+  },
+  {
+    "case_id": "02_character_fox_knight",
+    "case_title": "\u98ce\u683c\u5316\u89d2\u8272\uff1aA-Pose \u72d0\u72f8\u9a91\u58eb",
+    "model": "hunyuan",
+    "model_label": "Hunyuan3D-2.1 (MLX)",
+    "generation_metrics": {
+      "model": "hunyuan3d-2.1-mlx",
+      "weights": "dgrauet/hunyuan3d-2.1-mlx",
+      "input_image": "inputs/02_character_fox_knight.png",
+      "config": {
+        "steps": 50,
+        "guidance": 7.5,
+        "octree_res": 256,
+        "views": 6,
+        "paint_res": 512,
+        "seed": 42,
+        "shape_only": false
+      },
+      "timings_s": {
+        "shape_load": 2.24,
+        "shape_gen": 170.72,
+        "paint_load": 3.77,
+        "paint_gen": 132.67,
+        "total": 309.6
+      },
+      "memory_mb": {
+        "stage1_mlx_peak": 8136.1,
+        "stage1_rss_peak": 7709.5,
+        "stage2_mlx_peak": 15675.7,
+        "stage2_rss_peak": 12801.1,
+        "overall_rss_peak": 12801.1
+      },
+      "outputs": {
+        "shape_glb": "outputs/hunyuan/02_character_fox_knight/shape.glb",
+        "textured_glb": "outputs/hunyuan/02_character_fox_knight/textured.glb",
+        "textured_glb_mb": 8.32
+      },
+      "stage1_mesh": {
+        "vertices": 171364,
+        "faces": 342680
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/hunyuan/02_character_fox_knight/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 27734,
+        "edges": 66993,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 13986,
+        "gltf_connected_components": 880,
+        "welded_vertices": 19981,
+        "boundary_edges": 44,
+        "non_manifold_edges": 21,
+        "loose_verts": 0,
+        "connected_components": 5,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 8.32,
+        "bbox": {
+          "raw_extent": [
+            1.4069,
+            1.7882,
+            1.9785
+          ],
+          "normalized_extent": [
+            1.4222,
+            1.8076,
+            2.0
+          ],
+          "normalized_scale_factor": 1.0109
+        },
+        "render_s": 5.01,
+        "renders": {
+          "front_3q": "outputs/hunyuan/02_character_fox_knight/eval/raw_front_3q.png",
+          "right": "outputs/hunyuan/02_character_fox_knight/eval/raw_right.png",
+          "back_3q": "outputs/hunyuan/02_character_fox_knight/eval/raw_back_3q.png",
+          "left_3q": "outputs/hunyuan/02_character_fox_knight/eval/raw_left_3q.png",
+          "wireframe": "outputs/hunyuan/02_character_fox_knight/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 5006,
+        "edges": 15009,
+        "faces": 9997,
+        "triangles_raw": 9997,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9997,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 48,
+        "gltf_connected_components": 5,
+        "welded_vertices": 5006,
+        "boundary_edges": 48,
+        "non_manifold_edges": 21,
+        "loose_verts": 0,
+        "connected_components": 5,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 2.67,
+        "retopo_bake_s": 2.34,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/hunyuan/02_character_fox_knight/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/hunyuan/02_character_fox_knight/eval/retopo_front_3q.png",
+          "back_3q": "outputs/hunyuan/02_character_fox_knight/eval/retopo_back_3q.png",
+          "wireframe": "outputs/hunyuan/02_character_fox_knight/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "status": "skipped_nonmanifold",
+        "pre_faces": 9736,
+        "post_faces": 9736,
+        "elapsed_s": 0.33
+      }
+    },
+    "sheet": "results/compare_02_character_fox_knight.png"
+  },
+  {
+    "case_id": "02_character_fox_knight",
+    "case_title": "\u98ce\u683c\u5316\u89d2\u8272\uff1aA-Pose \u72d0\u72f8\u9a91\u58eb",
+    "model": "triposg",
+    "model_label": "TripoSG 1.5B (MPS) + HY2.1-Paint (MLX)",
+    "generation_metrics": {
+      "model": "triposg-1.5b-mps+hy2.1-paint-mlx",
+      "weights": "VAST-AI/TripoSG",
+      "input_image": "inputs/02_character_fox_knight.png",
+      "config": {
+        "device": "mps",
+        "dtype": "float16",
+        "steps": 50,
+        "guidance": 7.0,
+        "seed": 42,
+        "faces": -1
+      },
+      "timings_s": {
+        "weights_sync": 1.15,
+        "shape_load": 5.59,
+        "shape_gen": 98.14,
+        "total": 243.65,
+        "paint_load": 4.84,
+        "paint_gen": 135.0,
+        "paint_stage_total": 139.92
+      },
+      "memory_mb": {
+        "stage1_rss_peak": 6142.5,
+        "stage1_mps_alloc": 3959.1,
+        "overall_rss_peak": 12897.5,
+        "stage2_mlx_peak": 15675.8,
+        "stage2_rss_peak": 12897.5
+      },
+      "stage1_mesh": {
+        "vertices": 517106,
+        "faces": 1034258
+      },
+      "outputs": {
+        "shape_glb": "outputs/triposg/02_character_fox_knight/shape.glb",
+        "shape_glb_mb": 17.75,
+        "textured_glb": "outputs/triposg/02_character_fox_knight/textured.glb",
+        "textured_glb_mb": 7.98
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/triposg/02_character_fox_knight/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 26695,
+        "edges": 66167,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 12334,
+        "gltf_connected_components": 644,
+        "welded_vertices": 19958,
+        "boundary_edges": 44,
+        "non_manifold_edges": 25,
+        "loose_verts": 0,
+        "connected_components": 3,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 7.98,
+        "bbox": {
+          "raw_extent": [
+            1.3498,
+            0.7592,
+            1.9057
+          ],
+          "normalized_extent": [
+            1.4165,
+            0.7968,
+            2.0
+          ],
+          "normalized_scale_factor": 1.0495
+        },
+        "render_s": 5.38,
+        "renders": {
+          "front_3q": "outputs/triposg/02_character_fox_knight/eval/raw_front_3q.png",
+          "right": "outputs/triposg/02_character_fox_knight/eval/raw_right.png",
+          "back_3q": "outputs/triposg/02_character_fox_knight/eval/raw_back_3q.png",
+          "left_3q": "outputs/triposg/02_character_fox_knight/eval/raw_left_3q.png",
+          "wireframe": "outputs/triposg/02_character_fox_knight/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 5002,
+        "edges": 15007,
+        "faces": 9998,
+        "triangles_raw": 9998,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9998,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 46,
+        "gltf_connected_components": 3,
+        "welded_vertices": 5002,
+        "boundary_edges": 46,
+        "non_manifold_edges": 24,
+        "loose_verts": 0,
+        "connected_components": 3,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 2.73,
+        "retopo_bake_s": 2.28,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/triposg/02_character_fox_knight/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/triposg/02_character_fox_knight/eval/retopo_front_3q.png",
+          "back_3q": "outputs/triposg/02_character_fox_knight/eval/retopo_back_3q.png",
+          "wireframe": "outputs/triposg/02_character_fox_knight/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "status": "skipped_nonmanifold",
+        "pre_faces": 7832,
+        "post_faces": 7832,
+        "elapsed_s": 0.31
+      }
+    },
+    "sheet": "results/compare_02_character_fox_knight.png"
+  },
+  {
+    "case_id": "03_hollow_filigree_lantern",
+    "case_title": "\u8584\u7247/\u9542\u7a7a\u62d3\u6251\uff1a\u96d5\u82b1\u9e1f\u7b3c\u63d0\u706f",
+    "model": "hunyuan",
+    "model_label": "Hunyuan3D-2.1 (MLX)",
+    "generation_metrics": {
+      "model": "hunyuan3d-2.1-mlx",
+      "weights": "dgrauet/hunyuan3d-2.1-mlx",
+      "input_image": "inputs/03_hollow_filigree_lantern.png",
+      "config": {
+        "steps": 50,
+        "guidance": 7.5,
+        "octree_res": 256,
+        "views": 6,
+        "paint_res": 512,
+        "seed": 42,
+        "shape_only": false
+      },
+      "timings_s": {
+        "shape_load": 2.27,
+        "shape_gen": 168.19,
+        "paint_load": 3.69,
+        "paint_gen": 139.09,
+        "total": 313.44
+      },
+      "memory_mb": {
+        "stage1_mlx_peak": 8136.1,
+        "stage1_rss_peak": 7705.9,
+        "stage2_mlx_peak": 15675.9,
+        "stage2_rss_peak": 12550.7,
+        "overall_rss_peak": 12550.7
+      },
+      "outputs": {
+        "shape_glb": "outputs/hunyuan/03_hollow_filigree_lantern/shape.glb",
+        "textured_glb": "outputs/hunyuan/03_hollow_filigree_lantern/textured.glb",
+        "textured_glb_mb": 10.96
+      },
+      "stage1_mesh": {
+        "vertices": 172603,
+        "faces": 346284
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/hunyuan/03_hollow_filigree_lantern/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 34814,
+        "edges": 72888,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 25776,
+        "gltf_connected_components": 2141,
+        "welded_vertices": 19436,
+        "boundary_edges": 37,
+        "non_manifold_edges": 68,
+        "loose_verts": 0,
+        "connected_components": 1,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 10.96,
+        "bbox": {
+          "raw_extent": [
+            1.0705,
+            1.0676,
+            1.9892
+          ],
+          "normalized_extent": [
+            1.0763,
+            1.0735,
+            2.0
+          ],
+          "normalized_scale_factor": 1.0054
+        },
+        "render_s": 5.23,
+        "renders": {
+          "front_3q": "outputs/hunyuan/03_hollow_filigree_lantern/eval/raw_front_3q.png",
+          "right": "outputs/hunyuan/03_hollow_filigree_lantern/eval/raw_right.png",
+          "back_3q": "outputs/hunyuan/03_hollow_filigree_lantern/eval/raw_back_3q.png",
+          "left_3q": "outputs/hunyuan/03_hollow_filigree_lantern/eval/raw_left_3q.png",
+          "wireframe": "outputs/hunyuan/03_hollow_filigree_lantern/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 4514,
+        "edges": 14969,
+        "faces": 9999,
+        "triangles_raw": 9999,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9999,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 40,
+        "gltf_connected_components": 1,
+        "welded_vertices": 4514,
+        "boundary_edges": 40,
+        "non_manifold_edges": 68,
+        "loose_verts": 0,
+        "connected_components": 1,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 2.91,
+        "retopo_bake_s": 2.39,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/hunyuan/03_hollow_filigree_lantern/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/hunyuan/03_hollow_filigree_lantern/eval/retopo_front_3q.png",
+          "back_3q": "outputs/hunyuan/03_hollow_filigree_lantern/eval/retopo_back_3q.png",
+          "wireframe": "outputs/hunyuan/03_hollow_filigree_lantern/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "status": "skipped_nonmanifold",
+        "pre_faces": 12212,
+        "post_faces": 12212,
+        "elapsed_s": 0.36
+      }
+    },
+    "sheet": "results/compare_03_hollow_filigree_lantern.png"
+  },
+  {
+    "case_id": "03_hollow_filigree_lantern",
+    "case_title": "\u8584\u7247/\u9542\u7a7a\u62d3\u6251\uff1a\u96d5\u82b1\u9e1f\u7b3c\u63d0\u706f",
+    "model": "triposg",
+    "model_label": "TripoSG 1.5B (MPS) + HY2.1-Paint (MLX)",
+    "generation_metrics": {
+      "model": "triposg-1.5b-mps+hy2.1-paint-mlx",
+      "weights": "VAST-AI/TripoSG",
+      "input_image": "inputs/03_hollow_filigree_lantern.png",
+      "config": {
+        "device": "mps",
+        "dtype": "float16",
+        "steps": 50,
+        "guidance": 7.0,
+        "seed": 42,
+        "faces": -1
+      },
+      "timings_s": {
+        "weights_sync": 1.32,
+        "shape_load": 6.09,
+        "shape_gen": 101.32,
+        "total": 253.0,
+        "paint_load": 4.99,
+        "paint_gen": 140.51,
+        "paint_stage_total": 145.59
+      },
+      "memory_mb": {
+        "stage1_rss_peak": 6142.0,
+        "stage1_mps_alloc": 3959.8,
+        "overall_rss_peak": 12886.0,
+        "stage2_mlx_peak": 15676.0,
+        "stage2_rss_peak": 12886.0
+      },
+      "stage1_mesh": {
+        "vertices": 564339,
+        "faces": 1130030
+      },
+      "outputs": {
+        "shape_glb": "outputs/triposg/03_hollow_filigree_lantern/shape.glb",
+        "shape_glb_mb": 19.39,
+        "textured_glb": "outputs/triposg/03_hollow_filigree_lantern/textured.glb",
+        "textured_glb_mb": 10.73
+      }
+    },
+    "blender_eval": {
+      "glb": "outputs/triposg/03_hollow_filigree_lantern/textured.glb",
+      "raw": {
+        "mesh_objects": 1,
+        "vertices": 35487,
+        "edges": 73272,
+        "faces": 40000,
+        "triangles_raw": 40000,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 40000,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 26546,
+        "gltf_connected_components": 2508,
+        "welded_vertices": 19046,
+        "boundary_edges": 132,
+        "non_manifold_edges": 228,
+        "loose_verts": 0,
+        "connected_components": 8,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "Material"
+        ],
+        "textures": [
+          {
+            "name": "Image_0",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          },
+          {
+            "name": "Image_1",
+            "width": 2048,
+            "height": 2048,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 10.73,
+        "bbox": {
+          "raw_extent": [
+            0.942,
+            1.4649,
+            1.8224
+          ],
+          "normalized_extent": [
+            1.0338,
+            1.6077,
+            2.0
+          ],
+          "normalized_scale_factor": 1.0974
+        },
+        "render_s": 5.2,
+        "renders": {
+          "front_3q": "outputs/triposg/03_hollow_filigree_lantern/eval/raw_front_3q.png",
+          "right": "outputs/triposg/03_hollow_filigree_lantern/eval/raw_right.png",
+          "back_3q": "outputs/triposg/03_hollow_filigree_lantern/eval/raw_back_3q.png",
+          "left_3q": "outputs/triposg/03_hollow_filigree_lantern/eval/raw_left_3q.png",
+          "wireframe": "outputs/triposg/03_hollow_filigree_lantern/eval/raw_wireframe.png"
+        }
+      },
+      "retopo_decimate": {
+        "mesh_objects": 1,
+        "vertices": 4439,
+        "edges": 14893,
+        "faces": 9992,
+        "triangles_raw": 9992,
+        "quads_raw": 0,
+        "ngons_raw": 0,
+        "triangulated_faces": 9992,
+        "quad_ratio": 0.0,
+        "gltf_boundary_edges": 149,
+        "gltf_connected_components": 8,
+        "welded_vertices": 4439,
+        "boundary_edges": 149,
+        "non_manifold_edges": 228,
+        "loose_verts": 0,
+        "connected_components": 8,
+        "is_watertight": false,
+        "has_uv": true,
+        "uv_layers": [
+          "UVMap"
+        ],
+        "materials": [
+          "BakedMat_Decimate"
+        ],
+        "textures": [
+          {
+            "name": "Decimate_BaseColor",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Normal",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Roughness",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          },
+          {
+            "name": "Decimate_Metallic",
+            "width": 1024,
+            "height": 1024,
+            "channels": 4
+          }
+        ],
+        "glb_size_mb": 2.65,
+        "retopo_bake_s": 2.37,
+        "target_tris": 10000,
+        "bake_size": 1024,
+        "glb": "outputs/triposg/03_hollow_filigree_lantern/eval/retopo_decimate_10000.glb",
+        "renders": {
+          "front_3q": "outputs/triposg/03_hollow_filigree_lantern/eval/retopo_front_3q.png",
+          "back_3q": "outputs/triposg/03_hollow_filigree_lantern/eval/retopo_back_3q.png",
+          "wireframe": "outputs/triposg/03_hollow_filigree_lantern/eval/retopo_wireframe.png"
+        }
+      },
+      "retopo_quadriflow": {
+        "status": "skipped_nonmanifold",
+        "pre_faces": 11518,
+        "post_faces": 11518,
+        "elapsed_s": 0.37
+      }
+    },
+    "sheet": "results/compare_03_hollow_filigree_lantern.png"
+  }
+]

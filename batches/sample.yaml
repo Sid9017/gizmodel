@@ -1,0 +1,22 @@
+# Example batch manifest for `batch-generate-3d.yml` and `scripts/run_batch.py`.
+#
+# Usage (local):
+#   python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir ./batch_out --batch-name sample
+#
+# Usage (GitHub Actions CI):
+#   gh workflow run batch-generate-3d.yml -R Sid9017/gizmodel -f manifest_path=batches/sample.yaml -f batch_name=sample
+
+defaults:
+  pipeline: triposg+hy2.1
+  retopo_target: 10000
+  bake_size: 1024
+  seed: 42
+
+assets:
+  - name: hard-surface-chest
+    image: inputs/01_hard_surface_chest.png
+  - name: character-fox-knight
+    image: inputs/02_character_fox_knight.png
+  - name: hollow-filigree-lantern
+    image: inputs/03_hollow_filigree_lantern.png
+    retopo_target: 15000

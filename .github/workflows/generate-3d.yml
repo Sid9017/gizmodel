@@ -48,9 +48,10 @@ on:
   repository_dispatch:
     types: [generate-3d]
 
-concurrency:
-  group: gizmodel-gpu
-  cancel-in-progress: false
+# Note: Do NOT add a workflow-level `concurrency` group here — GitHub Actions
+# concurrency only keeps 1 running + 1 pending run and cancels intermediate
+# queued runs during batch triggers. Serialization is already guaranteed by the
+# single-slot M2 Ultra self-hosted runner and the local FIFO service queue.
 
 jobs:
   generate-3d:

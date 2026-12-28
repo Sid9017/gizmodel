@@ -1,0 +1,118 @@
+name: Batch Generate 3D Assets (Local M2 Ultra GPU)
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_path:
+        description: "Repo-relative YAML/JSON manifest (e.g. batches/sample.yaml). Leave empty to use input_dir."
+        required: false
+        default: "batches/sample.yaml"
+        type: string
+      input_dir:
+        description: "Repo-relative image folder (used when manifest_path is empty, e.g. inputs)"
+        required: false
+        default: ""
+        type: string
+      batch_name:
+        description: "Batch name slug for artifact & 3D showcase"
+        required: false
+        default: ""
+        type: string
+      pipeline:
+        description: "Optional pipeline override (leave 'manifest-default' to keep per-item/manifest settings)"
+        required: false
+        default: "manifest-default"
+        type: choice
+        options:
+          - manifest-default
+          - triposg+hy2.1
+          - hunyuan2.1
+          - triposg-shape
+      retopo_target:
+        description: "Optional low-poly face target override (empty = keep manifest default 10000)"
+        required: false
+        default: ""
+        type: string
+  repository_dispatch:
+    types: [batch-generate-3d]
+
+jobs:
+  batch-generate-3d:
+    runs-on: [self-hosted, macOS, ARM64, m2-ultra, gizmodel]
+    timeout-minutes: 360
+    steps:
+      - name: Checkout gizmodel
+        uses: actions/checkout@v4
+
+      - name: Run batch 3D generation on local M2 Ultra FIFO service
+        id: run
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          IN_MANIFEST: ${{ inputs.manifest_path }}
+          IN_DIR: ${{ inputs.input_dir }}
+          IN_BATCH_NAME: ${{ inputs.batch_name }}
+          IN_PIPELINE: ${{ inputs.pipeline }}
+          IN_RETOPO: ${{ inputs.retopo_target }}
+          DP_PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+        run: |
+          BATCH_NAME=""
+          ARGS=(--out-dir "batch_artifact" --source "github-batch-$RUN_ID")
+
+          if [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          payload = json.loads(os.environ.get("DP_PAYLOAD_JSON") or "{}")
+          if payload.get("assets"):
+              Path("_dispatch_manifest.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+          PY
+            BATCH_NAME="$(python3 -c 'import json,os; p=json.loads(os.environ.get("DP_PAYLOAD_JSON") or "{}"); print(p.get("batch_name",""))')"
+            if [ -f _dispatch_manifest.json ]; then
+              ARGS+=(--manifest "_dispatch_manifest.json")
+            else
+              MANIFEST_P="$(python3 -c 'import json,os; p=json.loads(os.environ.get("DP_PAYLOAD_JSON") or "{}"); print(p.get("manifest_path",""))')"
+              INPUT_D="$(python3 -c 'import json,os; p=json.loads(os.environ.get("DP_PAYLOAD_JSON") or "{}"); print(p.get("input_dir",""))')"
+              if [ -n "$MANIFEST_P" ]; then
+                ARGS+=(--manifest "$MANIFEST_P")
+              else
+                ARGS+=(--input-dir "${INPUT_D:-inputs}")
+              fi
+            fi
+          else
+            BATCH_NAME="$IN_BATCH_NAME"
+            if [ -n "$IN_MANIFEST" ]; then
+              ARGS+=(--manifest "$IN_MANIFEST")
+            else
+              ARGS+=(--input-dir "${IN_DIR:-inputs}")
+            fi
+            if [ -n "$IN_PIPELINE" ] && [ "$IN_PIPELINE" != "manifest-default" ]; then
+              ARGS+=(--pipeline "$IN_PIPELINE")
+            fi
+            if [ -n "$IN_RETOPO" ]; then
+              ARGS+=(--retopo-target "$IN_RETOPO")
+            fi
+          fi
+
+          SAFE_NAME="$(printf '%s' "${BATCH_NAME:-batch-$RUN_ID}" | tr -cs 'A-Za-z0-9._-' '-')"
+          echo "artifact_name=gizmodel-${SAFE_NAME}" >> "$GITHUB_OUTPUT"
+          ARGS+=(--batch-name "$SAFE_NAME")
+
+          python3 scripts/run_batch.py "${ARGS[@]}"
+
+      - name: Publish batch summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f batch_artifact/batch_summary.md ]; then
+            cat batch_artifact/batch_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload batch GLBs, renders, and unified 3D showcase
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.run.outputs.artifact_name }}
+          path: batch_artifact/
+          retention-days: 30

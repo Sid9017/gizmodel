@@ -15,6 +15,7 @@ mkdir -p "$RUNTIME_DIR/scripts" "$RUNTIME_DIR/third_party" "$RUNTIME_DIR/weights
 # 1. Sync latest scripts into persistent runtime (decoupled from any temporary worktree)
 cp -f "$REPO_ROOT/scripts/server.py" \
       "$REPO_ROOT/scripts/submit_job.py" \
+      "$REPO_ROOT/scripts/run_batch.py" \
       "$REPO_ROOT/scripts/run_hunyuan.py" \
       "$REPO_ROOT/scripts/run_triposg.py" \
       "$REPO_ROOT/scripts/eval_blender.py" \

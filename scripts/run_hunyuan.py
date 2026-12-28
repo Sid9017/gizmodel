@@ -86,70 +86,80 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--remove-bg", action="store_true", help="Run rembg before cropping")
     parser.add_argument("--shape-only", action="store_true", help="Skip Stage 2 PBR painting")
+    parser.add_argument("--existing-mesh", type=Path, default=None, help="Skip Stage 1 and paint an existing shape GLB")
     parser.add_argument("--weights", default="dgrauet/hunyuan3d-2.1-mlx", help="HF repo or local dir")
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     prep_img = prepare_input_image(args.image, args.out_dir / "input_prep.png", remove_bg=args.remove_bg)
 
-    shape_glb = args.out_dir / "shape.glb"
+    shape_glb = args.existing_mesh if args.existing_mesh else (args.out_dir / "shape.glb")
     textured_obj = args.out_dir / "textured.obj"
     textured_glb = args.out_dir / "textured.glb"
 
-    metrics: dict = {
-        "model": "hunyuan3d-2.1-mlx",
-        "weights": args.weights,
-        "input_image": str(args.image),
-        "config": {
-            "steps": args.steps,
-            "guidance": args.guidance,
-            "octree_res": args.octree_res,
-            "views": args.views,
-            "paint_res": args.paint_res,
-            "seed": args.seed,
-            "shape_only": args.shape_only,
-        },
-        "timings_s": {},
-        "memory_mb": {},
-        "outputs": {},
-    }
+    existing_metrics_path = args.out_dir / "metrics.json"
+    if args.existing_mesh and existing_metrics_path.exists():
+        metrics: dict = json.loads(existing_metrics_path.read_text(encoding="utf-8"))
+        metrics["model"] = f"{metrics.get('model', 'external')}+hy2.1-paint-mlx"
+        metrics.setdefault("timings_s", {})
+        metrics.setdefault("memory_mb", {})
+        metrics.setdefault("outputs", {})
+    else:
+        metrics = {
+            "model": "hunyuan3d-2.1-mlx",
+            "weights": args.weights,
+            "input_image": str(args.image),
+            "config": {
+                "steps": args.steps,
+                "guidance": args.guidance,
+                "octree_res": args.octree_res,
+                "views": args.views,
+                "paint_res": args.paint_res,
+                "seed": args.seed,
+                "shape_only": args.shape_only,
+            },
+            "timings_s": {},
+            "memory_mb": {},
+            "outputs": {},
+        }
 
     t_total_start = time.perf_counter()
 
-    # --- Stage 1: Shape Generation ---
-    mx.reset_peak_memory()
-    t0 = time.perf_counter()
-    from hy3dshape.pipeline_mlx import ShapePipeline
+    # --- Stage 1: Shape Generation (skip when painting an external mesh) ---
+    if not args.existing_mesh:
+        mx.reset_peak_memory()
+        t0 = time.perf_counter()
+        from hy3dshape.pipeline_mlx import ShapePipeline
 
-    shape_pipe = ShapePipeline.from_pretrained(args.weights)
-    metrics["timings_s"]["shape_load"] = round(time.perf_counter() - t0, 2)
-    print(f"[Hunyuan3D Stage 1] Loaded in {metrics['timings_s']['shape_load']}s", flush=True)
+        shape_pipe = ShapePipeline.from_pretrained(args.weights)
+        metrics["timings_s"]["shape_load"] = round(time.perf_counter() - t0, 2)
+        print(f"[Hunyuan3D Stage 1] Loaded in {metrics['timings_s']['shape_load']}s", flush=True)
 
-    t0 = time.perf_counter()
-    mesh = shape_pipe(
-        str(prep_img),
-        num_inference_steps=args.steps,
-        guidance_scale=args.guidance,
-        octree_resolution=args.octree_res,
-        seed=args.seed,
-    )
-    metrics["timings_s"]["shape_gen"] = round(time.perf_counter() - t0, 2)
-    metrics["memory_mb"]["stage1_mlx_peak"] = round(mx.get_peak_memory() / (1024 * 1024), 1)
-    metrics["memory_mb"]["stage1_rss_peak"] = round(peak_rss_mb(), 1)
-    mesh.export(str(shape_glb))
-    metrics["outputs"]["shape_glb"] = str(shape_glb)
-    metrics["stage1_mesh"] = {"vertices": int(len(mesh.vertices)), "faces": int(len(mesh.faces))}
-    print(
-        f"[Hunyuan3D Stage 1] Generated in {metrics['timings_s']['shape_gen']}s "
-        f"({len(mesh.vertices)} verts, {len(mesh.faces)} faces, "
-        f"MLX peak {metrics['memory_mb']['stage1_mlx_peak']} MB)",
-        flush=True,
-    )
+        t0 = time.perf_counter()
+        mesh = shape_pipe(
+            str(prep_img),
+            num_inference_steps=args.steps,
+            guidance_scale=args.guidance,
+            octree_resolution=args.octree_res,
+            seed=args.seed,
+        )
+        metrics["timings_s"]["shape_gen"] = round(time.perf_counter() - t0, 2)
+        metrics["memory_mb"]["stage1_mlx_peak"] = round(mx.get_peak_memory() / (1024 * 1024), 1)
+        metrics["memory_mb"]["stage1_rss_peak"] = round(peak_rss_mb(), 1)
+        mesh.export(str(shape_glb))
+        metrics["outputs"]["shape_glb"] = str(shape_glb)
+        metrics["stage1_mesh"] = {"vertices": int(len(mesh.vertices)), "faces": int(len(mesh.faces))}
+        print(
+            f"[Hunyuan3D Stage 1] Generated in {metrics['timings_s']['shape_gen']}s "
+            f"({len(mesh.vertices)} verts, {len(mesh.faces)} faces, "
+            f"MLX peak {metrics['memory_mb']['stage1_mlx_peak']} MB)",
+            flush=True,
+        )
 
-    # Free Stage 1 weights before loading Stage 2
-    del shape_pipe, mesh
-    gc.collect()
-    mx.clear_cache()
+        # Free Stage 1 weights before loading Stage 2
+        del shape_pipe, mesh
+        gc.collect()
+        mx.clear_cache()
 
     # --- Stage 2: PBR Texture Synthesis ---
     if not args.shape_only:
@@ -186,8 +196,16 @@ def main() -> None:
         gc.collect()
         mx.clear_cache()
 
-    metrics["timings_s"]["total"] = round(time.perf_counter() - t_total_start, 2)
-    metrics["memory_mb"]["overall_rss_peak"] = round(peak_rss_mb(), 1)
+    if args.existing_mesh:
+        prev_shape = float(metrics["timings_s"].get("shape_gen", 0.0)) + float(metrics["timings_s"].get("shape_load", 0.0))
+        metrics["timings_s"]["paint_stage_total"] = round(time.perf_counter() - t_total_start, 2)
+        metrics["timings_s"]["total"] = round(prev_shape + metrics["timings_s"]["paint_stage_total"], 2)
+        metrics["memory_mb"]["overall_rss_peak"] = round(
+            max(float(metrics["memory_mb"].get("overall_rss_peak", 0.0)), peak_rss_mb()), 1
+        )
+    else:
+        metrics["timings_s"]["total"] = round(time.perf_counter() - t_total_start, 2)
+        metrics["memory_mb"]["overall_rss_peak"] = round(peak_rss_mb(), 1)
     metrics_path = args.out_dir / "metrics.json"
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(f"[Hunyuan3D] Done in {metrics['timings_s']['total']}s -> {metrics_path}", flush=True)

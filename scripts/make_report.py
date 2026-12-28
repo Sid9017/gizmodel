@@ -16,6 +16,7 @@ CASES = [
 ]
 MODELS = [
     ("hunyuan", "Hunyuan3D-2.1 (MLX)"),
+    ("triposg", "TripoSG 1.5B (MPS) + HY2.1-Paint (MLX)"),
     ("trellis2", "TRELLIS.2 (Mac)"),
 ]
 

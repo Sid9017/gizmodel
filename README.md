@@ -102,10 +102,34 @@ python3 scripts/submit_job.py \
   --name my-chest \
   --out-dir ./my_output
 
-# 通过 GitHub Actions CI 远程触发建模
+# 通过 GitHub Actions CI 远程触发单资产建模（支持连发排队，不会丢单）
 gh workflow run generate-3d.yml -R Sid9017/gizmodel \
   -f image_path=inputs/02_character_fox_knight.png \
   -f pipeline=triposg+hy2.1 \
   -f name=ci-fox-knight
+
+# 通过 GitHub Actions CI 按清单批量建模（打包全部 GLB + 统一 3D 验收展厅）
+gh workflow run batch-generate-3d.yml -R Sid9017/gizmodel \
+  -f manifest_path=batches/sample.yaml \
+  -f batch_name=my-batch
+
+# 或直接对一个图片文件夹批量建模（本机或 CI 均支持）
+python3 scripts/run_batch.py \
+  --input-dir inputs \
+  --out-dir ./batch_out \
+  --batch-name local-batch
 ```
+
+### 批量输出结构（`batch_artifact` / `--out-dir`）
+
+```text
+batch_out/
+├── glb_lowpoly/<name>.glb     # 游戏低模合集（~10K tris + 4 通道 PBR，直接拖进引擎）
+├── glb_40k/<name>.glb         # 40K 原始高精 PBR 合集
+├── batch_showcase.html        # 多资产统一 3D 交互验收展厅（双击即可离线查看）
+├── batch_summary.md           # 量化汇总表（同步显示在 GitHub Actions Summary）
+├── batch_report.json          # 机器可读批量报告
+└── assets/<name>/             # 单资产完整渲染图、体检 JSON 与日志
+```
+
 

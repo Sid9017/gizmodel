@@ -44,7 +44,26 @@
     <details><summary>Procedural assets and emissive materials</summary><p>We ran four existing Sculta scripts. Hullyeah welded copies, grouped parts by surface area, unwrapped UVs and merged each asset into one mesh and material. Before the patch, median times over five runs ranged from 83.2 to 120.7 ms, excluding script authoring. Unwrapping Fox Knight as one mesh timed out at 150 seconds.</p><p>After adding an emissive map and strength, the Steam Tower’s full front-view error fell from 3.175 to 0.824. The target engine must support KHR_materials_emissive_strength to preserve values above one.</p><button class="link" id="tower">Inspect the tower crystal</button></details>
     <details id="history"><summary>Earlier study · Two image-to-mesh pipelines</summary><p>Individual generation times for geometry and materials on a 64 GB Apple M2 Ultra. These measurements exclude the historical Blender 5.1 reduction and bake.</p><div class="scroll"><table><thead><tr><th>Input</th><th>Hunyuan3D 2.1</th><th>TripoSG + Hunyuan Paint</th></tr></thead><tbody><tr><td>Chest</td><td>309.8 s</td><td>326.2 s</td></tr><tr><td>Fox Knight</td><td>309.6 s</td><td>243.7 s</td></tr><tr><td>Lantern</td><td>313.4 s</td><td>253.0 s</td></tr></tbody></table></div><div class="sheets"><a href="assets/history-0.webp">Chest comparison</a><a href="assets/history-1.webp">Fox comparison</a><a href="assets/history-2.webp">Lantern comparison</a></div></details>
   </div></section>
-  <section class="wrap" id="guide"><h2>Run on your Mac</h2><p class="intro">Tested on Apple Silicon. Install Xcode Command Line Tools, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs/">Rust</a>. Download the repository and run these commands from its root. The first install requires a network connection.</p>
+  <section class="wrap" id="guide"><h2>Run on your Mac</h2>
+    <p class="intro">The installer requires an Apple Silicon Mac running macOS (arm64). Sculta and Hullyeah run on the CPU. Image generation uses Metal through MPS or MLX. No discrete GPU, CUDA, or Blender installation is required.</p>
+    <div id="requirements">
+      <h3>System requirements</h3>
+      <p>These are planning estimates. We tested on an M2 Ultra with 64 GB of unified memory. The minimum memory for each workflow is still unverified.</p>
+      <table aria-label="System requirements">
+        <thead><tr><th scope="col">Workflow</th><th scope="col">Unified memory</th><th scope="col">Free disk space</th></tr></thead>
+        <tbody>
+          <tr><td>Process a textured GLB</td><td>8–16 GB</td><td>5 GB</td></tr>
+          <tr><td>Generate a textured model from an image</td><td>32 GB+</td><td>40 GB+</td></tr>
+          <tr><td>Build from a Sculta script</td><td>8 GB</td><td>3 GB</td></tr>
+        </tbody>
+      </table>
+      <details><summary>Memory and storage measurements</summary>
+        <p>MLX peak allocation during texture generation was about 15.3 GiB across 56 jobs. A 16 GB Mac has little headroom for macOS and other apps. On a smaller machine, try the beacon example or an existing GLB first. Neither requires AI weights.</p>
+        <p>The full setup used about 23.4 GiB for Python environments, tools, source code, and cached weights on the test Mac. Allow extra space for developer tools, download caches, and generated assets. For large batches, consider reserving 100 GB.</p>
+      </details>
+    </div>
+    <h3>Quick start</h3>
+    <p class="intro">Install the Xcode Command Line Tools, <a href="https://docs.astral.sh/uv/">uv</a>, and <a href="https://rustup.rs/">stable Rust</a>. The installer uses uv to set up Python 3.12. Run the commands below from the repository root. The first installation requires internet access.</p>
     <div class="tabs" id="routes"><button aria-pressed="true">Existing GLB</button><button aria-pressed="false">Image</button><button aria-pressed="false">Sculta script</button></div>
     <article class="recipe"><h3>Install the post-processing tools</h3><p>No AI weights required. Place a trusted static GLB named textured.glb in the repository root. This example targets 6,000 triangles and 1K textures.</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024</code></pre><p>Look in outputs/demo for the low-poly GLB, preview images and eval_metrics.json. The source must use embedded PNGs and TEXCOORD_0.</p></article>
     <article class="recipe" hidden><h3>Install image generation and the local queue</h3><p>This installs two Python environments, model code and a user LaunchAgent. Review the model licenses before the first run, which downloads weights. The queue listens on 127.0.0.1:18765 by default.</p><pre><code>bash scripts/install_service.sh</code></pre><pre><code>python3 scripts/submit_job.py --image inputs/02_character_fox_knight.png --name fox --out-dir outputs/fox</code></pre><h3>Batch generation</h3><pre><code>python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict</code></pre><p>Output stays on your Mac. Each batch includes glb_lowpoly, glb_40k, metrics and an HTML viewer. The viewer loads Three.js from a CDN.</p></article>

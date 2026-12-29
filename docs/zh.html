@@ -39,7 +39,26 @@
     <details><summary>程序化建模与自发光实验</summary><p>用四份写好的 Sculta 脚本直接搭建零件。Hullyeah 在副本上焊接并按零件面积分组展开 UV，合并为单网格、单材质，五轮中位耗时为 83.2–120.7 毫秒。该组是补丁前的计时，不含编写脚本。整模直接排布时，狐狸骑士超过 150 秒超时。</p><p>补丁加入自发光贴图和强度扩展后，蒸汽塔整图的正面误差从 3.175 降至 0.824。目标引擎需要支持 KHR_materials_emissive_strength 才能还原超过 1 的发光强度。</p><button class="link" id="tower">查看蒸汽塔的晶体</button></details>
     <details id="history"><summary>早期实验 · 图片到高模的两条路线</summary><p>Apple M2 Ultra 64 GB 上的单件生成时间，含高模与材质。历史低模测试用 Blender 5.1，未计入这张表的生成耗时。</p><div class="scroll"><table><thead><tr><th>参考图</th><th>混元 3D 2.1</th><th>TripoSG + 混元贴图</th></tr></thead><tbody><tr><td>宝箱</td><td>309.8 s</td><td>326.2 s</td></tr><tr><td>狐狸骑士</td><td>309.6 s</td><td>243.7 s</td></tr><tr><td>提灯</td><td>313.4 s</td><td>253.0 s</td></tr></tbody></table></div><div class="sheets"><a href="assets/history-0.webp">查看宝箱对照图</a><a href="assets/history-1.webp">查看狐狸对照图</a><a href="assets/history-2.webp">查看提灯对照图</a></div></details>
   </div></section>
-  <section class="wrap" id="guide"><h2>在自己的 Mac 上运行</h2><p class="intro">已在 Apple Silicon 上验证。先安装 Xcode 命令行工具、<a href="https://docs.astral.sh/uv/">uv</a> 和 <a href="https://rustup.rs/">Rust</a>，下载仓库并进入根目录。首次安装需联网。选择已有的输入类型查看命令。</p>
+  <section class="wrap" id="guide"><h2>在自己的 Mac 上运行</h2>
+    <p class="intro">当前安装器仅支持运行 macOS 的 Apple Silicon Mac（arm64）。Sculta 和 Hullyeah 使用 CPU，图片建模通过 MPS 或 MLX 使用 Metal。无需独立显卡、CUDA 或 Blender。</p>
+    <div id="requirements">
+      <h3>本地运行要求</h3>
+      <p>下表是配置建议。实测机器为 M2 Ultra，配备 64 GB 统一内存。各流程的最低内存需求尚未验证。</p>
+      <table aria-label="本地运行要求">
+        <thead><tr><th scope="col">使用场景</th><th scope="col">统一内存</th><th scope="col">可用磁盘空间</th></tr></thead>
+        <tbody>
+          <tr><td>已有 GLB 后处理</td><td>8–16 GB</td><td>5 GB</td></tr>
+          <tr><td>图片生成带贴图模型</td><td>32 GB+</td><td>40 GB+</td></tr>
+          <tr><td>Sculta 脚本建模</td><td>8 GB</td><td>3 GB</td></tr>
+        </tbody>
+      </table>
+      <details><summary>查看实测内存与磁盘占用</summary>
+        <p>在 56 个任务中，材质生成阶段的 MLX 内存分配峰值约为 15.3 GiB。16 GB 机型留给系统和其他应用的空间很少。内存有限时，建议先试信号灯示例或处理已有 GLB，两者均无需下载 AI 权重。</p>
+        <p>测试机上，完整安装的 Python 环境、工具、源码和缓存权重共占约 23.4 GiB。请为开发工具、下载缓存和生成的资产另留空间。长期批量建模建议预留 100 GB。</p>
+      </details>
+    </div>
+    <h3>快速开始</h3>
+    <p class="intro">先安装 Xcode 命令行工具、<a href="https://docs.astral.sh/uv/">uv</a> 和<a href="https://rustup.rs/">稳定版 Rust</a>。安装脚本会通过 uv 配置 Python 3.12。请从仓库根目录运行以下命令，首次安装需要联网。</p>
     <div class="tabs" id="routes"><button aria-pressed="true">已有 GLB</button><button aria-pressed="false">参考图片</button><button aria-pressed="false">Sculta 脚本</button></div>
     <article class="recipe"><h3>只安装后处理工具</h3><p>无需下载 AI 权重。把可信的静态 GLB 放在仓库根目录，命名为 textured.glb。示例的目标是 6,000 个三角面和 1K 贴图。</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024</code></pre><p>打开 outputs/demo 中的低模、质检图和 eval_metrics.json。源文件需使用内嵌 PNG 和 TEXCOORD_0。</p></article>
     <article class="recipe" hidden><h3>安装图片建模与本地队列</h3><p>这一步会安装两个 Python 环境、模型代码及用户级 LaunchAgent。首次建模会下载所需权重，请先阅读模型许可。队列默认监听 127.0.0.1:18765。</p><pre><code>bash scripts/install_service.sh</code></pre><pre><code>python3 scripts/submit_job.py --image inputs/02_character_fox_knight.png --name fox --out-dir outputs/fox</code></pre><h3>批量生成</h3><pre><code>python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict</code></pre><p>生成结果保存在自己的机器上。批量输出包括 glb_lowpoly、glb_40k、评测数据和 HTML 展厅。展厅的 Three.js 依赖从 CDN 加载。</p></article>

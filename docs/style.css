@@ -88,3 +88,16 @@ pre{background:#252331;color:white}#plates{overflow:auto}.plate b{min-height:1.5
 @media(max-width:960px){nav{gap:15px;font-size:14px}.lead p{font-size:16px}#hero{height:410px}.button{padding:11px 16px}.actions{gap:15px}}
 @media(max-width:800px){nav{height:auto;flex-wrap:wrap;gap:10px 16px;padding:16px 0}.mark{width:calc(100% - 200px);font-size:23px;order:-3}.repo{order:-2}.language{order:-1}.language a{padding:2px 7px}section.hero{display:block;padding:30px 0 12px}h1{font-size:clamp(41px,9vw,54px)}.lead p{margin:17px 0 20px}#hero{height:clamp(305px,80vw,390px)}.stage{margin:14px auto 0;max-width:480px}#rotate{top:4%;right:0;padding:7px 10px}.strip,.subline{flex-wrap:wrap;gap:10px}.subline{font-size:13px}#thumbs{order:3;width:100%;justify-content:center}#thumbs img{width:46px;height:46px}.steps{grid-template-columns:1fr 1fr}.tools label{font-size:0}.tabs{gap:1px}.tabs button{padding:7px 9px}.tools select{font-size:14px}#routes button{padding:7px}.recipe pre{gap:10px}.actions{font-size:15px}.steps li{min-width:0}.steps small{overflow-wrap:anywhere}#plates{grid-template-columns:repeat(var(--n),minmax(158px,1fr))}.scroll tr>*:first-child{max-width:145px;white-space:normal}.sheets{display:flex;flex-wrap:wrap;gap:10px}.sheets a{margin:0}}
 @media(max-width:380px){.steps{grid-template-columns:1fr}nav{gap:10px}.mark{font-size:20px}.mark svg{width:24px}.tabs button{font-size:14px;padding:6px}.intro{font-size:15px}}
+
+#requirements{max-width:920px;margin-bottom:32px}
+#requirements>p{color:var(--muted);margin:8px 0 16px}
+#requirements table{white-space:normal;margin-bottom:0}
+#requirements td{color:var(--ink)}
+#requirements :is(td,th):not(:first-child){text-align:right;width:23%}
+#requirements td:not(:first-child){white-space:nowrap}
+#requirements details{border-top:none;border-bottom:1px solid var(--line)}
+#requirements summary{color:var(--hot)}
+@media(max-width:540px){
+  #requirements :is(td,th){padding:9px 5px;font-size:13px;line-height:1.45}
+  #requirements :is(td,th):not(:first-child){width:27%}
+}

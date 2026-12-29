@@ -14,11 +14,25 @@ gizmodel turns reference images, existing GLB files, and Sculta scripts into low
 
 This repository contains local workflows, example source files, and benchmark results. Model weights, generated GLBs, and job logs stay on your machine. The documentation site is static and works independently of the local modeling service.
 
+## System requirements
+
+The installer requires an Apple Silicon Mac running macOS (arm64). Sculta and Hullyeah run on the CPU. Image generation uses Metal through MPS or MLX. No discrete GPU, CUDA, or Blender installation is required.
+
+These are planning estimates. We tested on an M2 Ultra with 64 GB of unified memory. The minimum memory for each workflow is still unverified.
+
+| Workflow | Unified memory | Free disk space |
+| --- | --- | --- |
+| Process a textured GLB | 8–16 GB | 5 GB |
+| Generate a textured model from an image | 32 GB+ | 40 GB+ |
+| Build from a Sculta script | 8 GB | 3 GB |
+
+MLX peak allocation during texture generation was about 15.3 GiB across 56 jobs. A 16 GB Mac has little headroom for macOS and other apps. On a smaller machine, try the beacon example or an existing GLB first. Neither requires AI weights.
+
+The full setup used about 23.4 GiB for Python environments, tools, source code, and cached weights on the test Mac. Allow extra space for developer tools, download caches, and generated assets. For large batches, consider reserving 100 GB.
+
 ## Quick start
 
-The installer targets macOS on Apple Silicon (arm64). Install the Xcode Command Line Tools, [uv](https://docs.astral.sh/uv/), and [stable Rust](https://rustup.rs/). Run the commands below from the repository root. The first installation requires internet access.
-
-We tested on an Apple M2 Ultra with 64 GB of unified memory. The minimum memory requirement is still unknown.
+Install the Xcode Command Line Tools, [uv](https://docs.astral.sh/uv/), and [stable Rust](https://rustup.rs/). The installer uses uv to set up Python 3.12. Run the commands below from the repository root. The first installation requires internet access.
 
 ### Check the installation with a signal beacon
 

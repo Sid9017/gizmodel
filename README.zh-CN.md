@@ -4,7 +4,7 @@
 
 在 Apple Silicon Mac 上把参考图、现有 GLB 或 Sculta 脚本变成适合游戏的静态低模。默认后处理由 **Sculta 0.6.0** 和带本地 PBR 补丁的 **Hullyeah 0.4.0** 完成，无需安装 Blender。
 
-[中文官网](https://sid9017.github.io/gizmodel/) · [离线页面](docs/index.html) · [PBR 工具](tools/pbr/README.md) · [使用许可](THIRD_PARTY.md) · [贡献指南](CONTRIBUTING.md)
+[中文官网](https://sid9017.github.io/gizmodel/zh.html) · [离线页面](docs/zh.html) · [PBR 工具](tools/pbr/README.md) · [使用许可](THIRD_PARTY.md) · [贡献指南](CONTRIBUTING.md)
 
 | 从哪里开始 | 本机流程 | 产物 |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/ba
 | Hullyeah 本地补丁 | 5.41 | 与基准共用 |
 | Sculta + Hullyeah 本地补丁 | 5.60 | 独立生成 |
 
-- 下载完整仓库后，可在本地打开[交互页面](docs/index.html)或查看[实测数据](docs/measurements.js)。早期三种参考图的生成对比见[历史报告](results/REPORT.md)和[复现方法](experiments/blender/README.md)。
+- 下载完整仓库后，可在本地打开[交互页面](docs/zh.html)或查看[实测数据](docs/measurements.js)。早期三种参考图的生成对比见[历史报告](results/REPORT.md)和[复现方法](experiments/blender/README.md)。
 - 仅处理可信的静态几何。网格合并会丢失部件层级。暂不支持骨骼、动画、多套 UV、外部纹理、JPEG 或 KTX2。目标引擎需支持 `KHR_materials_emissive_strength` 才能还原高亮发光。
 - 原始 AI 网格可能不水密，Sculta 使用非严格模式并保留诊断。请查阅 `sculta.log` 和 `eval_metrics.json`。没有执行 QuadriFlow。烘焙版法线取自几何，未转移源法线图。评测数据不代表实际游戏帧率。
 

@@ -4,7 +4,7 @@
 
 gizmodel turns reference images, existing GLB files, and Sculta scripts into low-poly static game assets on Apple Silicon Macs. The default pipeline uses **Sculta 0.6.0** and **Hullyeah 0.4.0** with a local PBR patch. No Blender installation is required.
 
-[Project website](https://sid9017.github.io/gizmodel/en.html) · [Offline site](docs/en.html) · [PBR tool](tools/pbr/README.md) · [Third-party licenses](THIRD_PARTY.md) · [Contributing](CONTRIBUTING.md)
+[Project website](https://sid9017.github.io/gizmodel/) · [Offline site](docs/index.html) · [PBR tool](tools/pbr/README.md) · [Third-party licenses](THIRD_PARTY.md) · [Contributing](CONTRIBUTING.md)
 
 | Input | Local workflow | Output |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ The independent pipeline took **409.4 ms** at the median for mesh reduction, UV 
 | Patched Hullyeah | 5.41 | Shared with the baseline |
 | Sculta + patched Hullyeah | 5.60 | Generated independently |
 
-- Download the repository and open the [interactive gallery](docs/en.html) locally, or inspect the [benchmark data](docs/measurements.js). For the earlier three-image generation study, see the [historical report](results/REPORT.md) and [reproduction instructions](experiments/blender/README.md).
+- Download the repository and open the [interactive gallery](docs/index.html) locally, or inspect the [benchmark data](docs/measurements.js). For the earlier three-image generation study, see the [historical report](results/REPORT.md) and [reproduction instructions](experiments/blender/README.md).
 - Use trusted static geometry only. Merging meshes removes the part hierarchy. The pipeline does not support rigging, animation, multiple UV sets, external textures, JPEG textures, or KTX2. The target engine must support `KHR_materials_emissive_strength` to reproduce emission strengths above one.
 - AI-generated meshes may have open boundaries. Sculta runs in non-strict mode and records diagnostics in `sculta.log` and `eval_metrics.json`. The default pipeline skips QuadriFlow. It bakes normals from geometry and does not transfer the source normal map. These benchmarks do not measure runtime frame rates.
 

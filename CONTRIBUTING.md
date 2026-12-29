@@ -22,7 +22,7 @@ bash scripts/build_scene.sh examples/beacon.sculta outputs/check
 
 ## 文档站
 
-`docs/index.html` 和 `docs/en.html` 可直接打开。请同时更新中英文内容和动态界面文案，检查两个语言版本中的运行命令一致。`docs/measurements.js` 只记录实验标签、几何和质量指标，渲染图位于 `docs/assets/`。本地调试时只提供 `docs/` 目录，避免暴露工作目录。
+英文首页 `docs/index.html` 和中文页 `docs/zh.html` 可直接打开。请同时更新中英文内容和动态界面文案，检查两个语言版本中的运行命令一致。`docs/measurements.js` 只记录实验标签、几何和质量指标，渲染图位于 `docs/assets/`。本地调试时只提供 `docs/` 目录，避免暴露工作目录。
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1 --directory docs

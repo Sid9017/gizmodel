@@ -2,56 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>gizmodel · Local 3D assets for games</title>
-  <meta name="description" content="Turn an image or textured GLB into a lighter game asset on Apple Silicon. Compare 21 models and inspect the PBR bake.">
-  <link rel="stylesheet" href="style.css">
-  <script src="measurements.js" defer></script>
-  <script src="site.js" defer></script>
+  <title>gizmodel</title>
+  <script>location.replace('index.html' + location.search + location.hash)</script>
+  <noscript><meta http-equiv="refresh" content="0; url=index.html"></noscript>
 </head>
-<body>
-<a class="skip" href="#guide">Skip to quick start</a>
-<header><nav class="wrap"><a href="#top" class="mark"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M16 2 29 9v14l-13 7-13-7V9zM3 9l13 7 13-7M16 16v14M10 13v6l6 4 6-4v-6"/></svg>gizmodel</a>
-<a href="#workflow">Workflow</a><a href="#compare">Compare</a><a href="#guide">Quick start</a><a href="#license">Licenses</a><a class="repo" href="https://github.com/Sid9017/gizmodel">GitHub ↗</a>
-<div class="language"><a href="index.html" lang="zh-CN" hreflang="zh-CN">中文</a><a href="en.html" lang="en" hreflang="en">EN</a></div></nav></header>
-<main id="top">
-  <section class="hero wrap" aria-label="Model gallery">
-    <div class="lead"><h1>One image.<br><em>Game-ready<br>geometry.</em></h1>
-      <p>Build a 3D asset on your Mac, set a triangle budget, and bake the original surface detail onto a lighter mesh.</p>
-      <div class="actions"><a class="button" href="#guide">Run locally <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16H27M17 6l10 10-10 10"/></svg></a><a href="#compare">Explore assets</a></div>
-    </div>
-    <div class="stage"><img id="hero" src="assets/00-front-4.webp" alt="Fox Knight" width="640" height="640"><button id="rotate">Rear view</button></div>
-    <div class="strip"><div aria-live="polite"><b id="hero-name">Fox Knight</b><small>Baked model</small></div><div id="thumbs"></div><div class="figures"><b id="tri">9,977 tris</b><small id="timing">481.6 ms · 1K PBR</small></div></div>
-    <div class="subline"><span>Sculta × Hullyeah</span><span>Median post-processing time across 21 assets · 409.4 ms</span></div>
-  </section>
-  <section id="workflow" class="wrap">
-    <h2>From high poly to a game asset</h2><p class="intro">Keep the original mesh as a material reference. Sculta simplifies the geometry. For every texel on the new mesh, Hullyeah finds the matching surface on the original. If you have a textured GLB, start at step two.</p>
-    <ol class="steps">
-      <li><h3>Build the source</h3><p>TripoSG generates geometry on MPS. Hunyuan3D 2.1 paints it on MLX. You can also use Hunyuan for both stages or stop at a bare mesh.</p><small>PNG / JPEG → GLB</small></li>
-      <li><h3>Set a triangle budget</h3><p>Sculta reduces the triangle count while preserving the silhouette. Welding duplicate vertices can leave the result slightly under budget.</p><small>Sculta 0.6.0</small></li>
-      <li><h3>Unwrap and bake</h3><p>Hullyeah packs UVs in batches and bakes base color, normals and ORM. Our Rust patch transfers roughness, metalness and emission.</p><small>Hullyeah 0.4.0 + Rust patch</small></li>
-      <li><h3>Inspect and export</h3><p>Review the GLB, wireframe and multiple views locally. Batch runs organize the originals, game meshes and reports into separate folders.</p><small>GLB / PNG / JSON / HTML</small></li>
-    </ol>
-  </section>
-  <section class="lab" id="compare"><div class="wrap">
-    <h2>Compare the same asset across pipelines</h2><p class="intro">Select a render to inspect armor reflections, plank grain and open edges. The error under each image measures color difference from the reference. Lower is closer.</p>
-    <div class="tools"><div class="tabs" id="sets"><button aria-pressed="true">AI mesh reduction</button><button aria-pressed="false">Material merging</button></div><label>Model <select id="model"></select></label><div class="tabs" id="angles"><button aria-pressed="true">Front</button><button aria-pressed="false">Rear</button></div></div>
-    <div id="plates" aria-live="polite"></div><p id="caption"></p><noscript>Enable JavaScript to switch assets and view individual measurements.</noscript>
-    <div class="results"><h3>Results across 21 AI assets</h3><p>The patch reduced median front-view error from 37.86 to 5.41. The independent pipeline reached 5.60 and scored below Blender on 11 of 21 assets. Mesh geometry and UV layout also affect the result.</p></div>
-    <div class="scroll"><table><thead><tr><th>Pipeline</th><th>Median error</th><th>Mesh and UVs</th></tr></thead><tbody><tr><td>Blender 5.1</td><td>4.92</td><td>Blender</td></tr><tr><td>Stock Hullyeah</td><td>37.86</td><td>Shared Blender mesh and UVs</td></tr><tr><td>Patched Hullyeah</td><td>5.41</td><td>Shared Blender mesh and UVs</td></tr><tr><td>Sculta + patched Hullyeah</td><td>5.60</td><td>Independent geometry, UVs and bake</td></tr></tbody></table></div>
-    <details><summary>Triangle counts, timings and errors for all 21 models</summary><div class="scroll"><table id="all"><thead><tr><th>Model</th><th>Blender</th><th>Stock</th><th>Patched</th><th>Independent</th><th>Output tris</th><th>Time / ms</th></tr></thead><tbody></tbody></table></div></details>
-    <details><summary>How we measured quality and speed</summary><p>We ran each of the 21 textured GLBs once on a 64 GB M2 Ultra. Inputs had around 40K triangles. The target was 10K for Fox Knight and 6K for the rest. From input GLB to baked 1K output, the independent pipeline took 409.4 ms at the median and 608.4 ms at most. Generation and evaluation renders are excluded.</p><p>We rendered at 640 × 640 with 12 samples, Cycles and AgX. We measured mean absolute RGB error on opaque pixels shared by both images, on a scale of 0 to 255. The numbers come from the original PNGs. The gallery uses compressed images. We stripped target materials in the shared-mesh tests. An earlier diagnostic using Blender’s metallic-roughness map scored 5.40. The patch samples the source directly.</p><p>Median bidirectional P95 surface distance was 0.1387% for Blender and 0.1385% for Sculta. We sampled 30,000 points on each mesh, measured the nearest surface distance in both directions and normalized by the longest source bounding-box edge. These tests do not measure frame rate, edge flow or animation quality.</p></details>
-    <details><summary>Procedural assets and emissive materials</summary><p>We ran four existing Sculta scripts. Hullyeah welded copies, grouped parts by surface area, unwrapped UVs and merged each asset into one mesh and material. Before the patch, median times over five runs ranged from 83.2 to 120.7 ms, excluding script authoring. Unwrapping Fox Knight as one mesh timed out at 150 seconds.</p><p>After adding an emissive map and strength, the Steam Tower’s full front-view error fell from 3.175 to 0.824. The target engine must support KHR_materials_emissive_strength to preserve values above one.</p><button class="link" id="tower">Inspect the tower crystal</button></details>
-    <details id="history"><summary>Earlier study · Two image-to-mesh pipelines</summary><p>Individual generation times for geometry and materials on a 64 GB Apple M2 Ultra. These measurements exclude the historical Blender 5.1 reduction and bake.</p><div class="scroll"><table><thead><tr><th>Input</th><th>Hunyuan3D 2.1</th><th>TripoSG + Hunyuan Paint</th></tr></thead><tbody><tr><td>Chest</td><td>309.8 s</td><td>326.2 s</td></tr><tr><td>Fox Knight</td><td>309.6 s</td><td>243.7 s</td></tr><tr><td>Lantern</td><td>313.4 s</td><td>253.0 s</td></tr></tbody></table></div><div class="sheets"><a href="assets/history-0.webp">Chest comparison</a><a href="assets/history-1.webp">Fox comparison</a><a href="assets/history-2.webp">Lantern comparison</a></div></details>
-  </div></section>
-  <section class="wrap" id="guide"><h2>Run on your Mac</h2><p class="intro">Tested on Apple Silicon. Install Xcode Command Line Tools, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs/">Rust</a>. Download the repository and run these commands from its root. The first install requires a network connection.</p>
-    <div class="tabs" id="routes"><button aria-pressed="true">Existing GLB</button><button aria-pressed="false">Image</button><button aria-pressed="false">Sculta script</button></div>
-    <article class="recipe"><h3>Install the post-processing tools</h3><p>No AI weights required. Place a trusted static GLB named textured.glb in the repository root. This example targets 6,000 triangles and 1K textures.</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024</code></pre><p>Look in outputs/demo for the low-poly GLB, preview images and eval_metrics.json. The source must use embedded PNGs and TEXCOORD_0.</p></article>
-    <article class="recipe" hidden><h3>Install image generation and the local queue</h3><p>This installs two Python environments, model code and a user LaunchAgent. Review the model licenses before the first run, which downloads weights. The queue listens on 127.0.0.1:18765 by default.</p><pre><code>bash scripts/install_service.sh</code></pre><pre><code>python3 scripts/submit_job.py --image inputs/02_character_fox_knight.png --name fox --out-dir outputs/fox</code></pre><h3>Batch generation</h3><pre><code>python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict</code></pre><p>Output stays on your Mac. Each batch includes glb_lowpoly, glb_40k, metrics and an HTML viewer. The viewer loads Three.js from a CDN.</p></article>
-    <article class="recipe" hidden><h3>Build a static asset from a script</h3><p>Try the included example without downloading model weights. Generate individual parts and merge their materials with Hullyeah. Handle moving parts separately.</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>bash scripts/build_scene.sh examples/beacon.sculta outputs/beacon</code></pre><p>Keep source.glb for the individual parts. Inspect baked.glb for the merged asset.</p></article>
-  </section>
-  <section class="wrap" id="license"><h2>Licenses and scope</h2><div class="reading"><div><h3>Code and tools</h3><p>Original gizmodel code is MIT licensed. <a href="https://github.com/wrong-nebula/sculta/blob/v0.6.0/LICENSE">Sculta</a> uses MIT. <a href="https://github.com/wrong-nebula/hullyeah/blob/v0.4.0/LICENSE">Hullyeah</a> offers MIT or Apache-2.0. We use the core library under MIT. Keep the applicable notices when redistributing the tools.</p></div><div><h3>Models and assets</h3><p><a href="https://github.com/VAST-AI-Research/TripoSG">TripoSG</a> code, pretrained weights and input assets have separate terms. The <a href="https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE">Hunyuan3D 2.1 Community License</a> excludes the EU, UK and South Korea. Also review the <a href="https://huggingface.co/briaai/RMBG-1.4">RMBG-1.4</a> terms before use.</p></div></div></section>
-</main>
-<footer class="wrap"><strong>gizmodel</strong><span>Models run locally. This site hosts documentation and benchmark results.</span><a href="#top">Back to top</a></footer>
-<dialog id="zoom"><form method="dialog"><b id="title"></b><button>Close</button></form><img alt="" id="large"><div><button id="prev">Previous</button><span id="count"></span><button id="next">Next</button></div></dialog>
-</body></html>
+<body><a href="index.html">Open gizmodel in English</a></body>
+</html>

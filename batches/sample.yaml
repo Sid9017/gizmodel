@@ -1,10 +1,4 @@
-# Example batch manifest for `batch-generate-3d.yml` and `scripts/run_batch.py`.
-#
-# Usage (local):
-#   python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir ./batch_out --batch-name sample
-#
-# Usage (GitHub Actions CI):
-#   gh workflow run batch-generate-3d.yml -R Sid9017/gizmodel -f manifest_path=batches/sample.yaml -f batch_name=sample
+# python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict
 
 defaults:
   pipeline: triposg+hy2.1

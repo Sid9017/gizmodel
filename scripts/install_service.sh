@@ -12,16 +12,17 @@ PORT="${GIZMODEL_PORT:-18765}"
 echo "=== Installing gizmodel persistent runtime into $RUNTIME_DIR ==="
 mkdir -p "$RUNTIME_DIR/scripts" "$RUNTIME_DIR/third_party" "$RUNTIME_DIR/weights" "$RUNTIME_DIR/jobs" "$RUNTIME_DIR/logs"
 
-# 1. Sync latest scripts into persistent runtime (decoupled from any temporary worktree)
-cp -f "$REPO_ROOT/scripts/server.py" \
-      "$REPO_ROOT/scripts/submit_job.py" \
-      "$REPO_ROOT/scripts/run_batch.py" \
-      "$REPO_ROOT/scripts/run_hunyuan.py" \
-      "$REPO_ROOT/scripts/run_triposg.py" \
-      "$REPO_ROOT/scripts/eval_blender.py" \
-      "$REPO_ROOT/scripts/build_showcase_html.py" \
-      "$RUNTIME_DIR/scripts/"
-chmod +x "$RUNTIME_DIR/scripts/"*.py
+# Abort before modifying the runtime if a local job would be interrupted.
+check_idle() {
+    if launchctl print "gui/$(id -u)/dev.gizmodel.service" >/dev/null 2>&1; then
+        curl -fsS --max-time 4 "http://$HOST:$PORT/api/health" | python3 -c '
+import json,sys
+h=json.load(sys.stdin)
+if h.get("active_job") or h.get("queue_depth"):
+    sys.exit("The local queue is busy. Retry when all jobs have finished.")'
+    fi
+}
+check_idle
 
 # 2. Populate third_party repos (reuse local checkout if already cloned)
 if [ ! -d "$RUNTIME_DIR/third_party/Hunyuan3D-2.1-mlx" ]; then
@@ -71,6 +72,8 @@ done
 if [ ! -d "$RUNTIME_DIR/venv-hunyuan" ]; then
     echo "Creating persistent venv-hunyuan..."
     uv venv "$RUNTIME_DIR/venv-hunyuan" --python python3.12
+fi
+if ! "$RUNTIME_DIR/venv-hunyuan/bin/python" -I -c 'import mlx.core, safetensors, xatlas, omegaconf, rembg, pymeshlab' 2>/dev/null; then
     uv pip install --python "$RUNTIME_DIR/venv-hunyuan/bin/python" \
         mlx mlx-arsenal safetensors Pillow trimesh fast-simplification scikit-image PyMCubes scipy \
         huggingface_hub xatlas opencv-python-headless pymeshlab omegaconf rembg onnxruntime
@@ -85,9 +88,16 @@ if [ ! -d "$RUNTIME_DIR/venv-triposg" ]; then
         omegaconf scikit-image numpy peft jaxtyping typeguard pymeshlab Pillow
 fi
 
+# Install versioned local tools before switching the server entrypoint.
+GIZMODEL_RUNTIME_DIR="$RUNTIME_DIR" bash "$REPO_ROOT/scripts/setup_postprocess.sh"
+check_idle
+cp "$REPO_ROOT/scripts/"{submit_job,run_batch,run_hunyuan,run_triposg,server}.py "$RUNTIME_DIR/scripts/"
+
 # 5. Install macOS LaunchAgent (Interactive ProcessType preserves full Metal GPU speed)
 mkdir -p "$HOME/Library/LaunchAgents"
-cat > "$PLIST_PATH" <<EOF
+candidate="$(mktemp "$RUNTIME_DIR/.service.XXXXXXXX")"
+trap 'rm -f "$candidate"' EXIT
+cat > "$candidate" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -117,10 +127,24 @@ cat > "$PLIST_PATH" <<EOF
 </plist>
 EOF
 
-UID_NUM="$(id -u)"
-launchctl bootout "gui/$UID_NUM/dev.gizmodel.service" 2>/dev/null || true
-launchctl bootstrap "gui/$UID_NUM" "$PLIST_PATH"
-launchctl kickstart -k "gui/$UID_NUM/dev.gizmodel.service"
+domain="gui/$(id -u)"
+service="$domain/dev.gizmodel.service"
+plutil -lint "$candidate" >/dev/null
+check_idle
+if cmp -s "$candidate" "$PLIST_PATH" && launchctl print "$service" >/dev/null 2>&1; then
+    launchctl kickstart -k "$service"
+else
+    if launchctl print "$service" >/dev/null 2>&1; then
+        launchctl bootout "$service"
+    fi
+    install -m 644 "$candidate" "$PLIST_PATH"
+    # bootout can return before launchd has retired the old registration.
+    for attempt in 1 2 3 4 5; do
+        if launchctl bootstrap "$domain" "$PLIST_PATH"; then break; fi
+        if [[ "$attempt" == 5 ]]; then exit 1; fi
+        sleep 1
+    done
+fi
 
 echo "Waiting for service on http://$HOST:$PORT/api/health ..."
 for _ in $(seq 1 20); do

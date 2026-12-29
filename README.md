@@ -1,135 +1,109 @@
 # gizmodel
 
-本地 3D 生成模型（对标 Tripo 商业管线）实验仓库，实测环境：**Apple M2 Ultra (60-core GPU, Metal 4) / 64 GB Unified Memory / Blender 5.1.0 (Cycles Metal)**。
+在 Apple Silicon Mac 上把参考图、现有 GLB 或 Sculta 脚本变成适合游戏的静态低模。默认后处理由 **Sculta 0.6.0** 和带本地 PBR 补丁的 **Hullyeah 0.4.0** 完成，无需安装 Blender。
 
-## 已验证实验路线
+[中文官网](https://sid9017.github.io/gizmodel/) · [English](https://sid9017.github.io/gizmodel/en.html) · [离线页面](docs/index.html) · [PBR 工具](tools/pbr/README.md) · [使用许可](THIRD_PARTY.md) · [贡献指南](CONTRIBUTING.md)
 
-1. **Hunyuan3D-2.1 (纯 Apple MLX)**：通过 [`dgrauet/Hunyuan3D-2.1-mlx`](https://github.com/dgrauet/Hunyuan3D-2.1-mlx) 原生 MLX 跑通 Stage 1（图像 → 白模）+ Stage 2（6 视角 2K PBR 贴图烘焙），零 PyTorch、零 CUDA。
-2. **TripoSG 1.5B (PyTorch MPS) + Hunyuan3D-2.1 PBR Paint (MLX)**：通过 [`VAST-AI-Research/TripoSG`](https://github.com/VAST-AI-Research/TripoSG)（Tripo 官方开源 1.5B Rectified Flow 几何模型，MIT，免审核）在 MPS 上生成 512³ 高精白模，再直接接入 Hunyuan3D-2.1 MLX Stage 2 烘焙 2K PBR 材质（两者默认坐标系完全一致，无需旋转对齐）。
-3. **TRELLIS.2 (4B, O-Voxel)**：已配齐 [`shivampkumar/trellis-mac`](https://github.com/shivampkumar/trellis-mac) 安装与封装脚本（`scripts/setup_trellis2.sh` / `scripts/run_trellis2.py`），但运行时依赖 HuggingFace gated 仓库 `facebook/dinov3-vitl16-pretrain-lvd1689m` 与 `briaai/RMBG-2.0`，需使用获批访问权限的 HF 账号方可运行。
-4. **Blender 5.1 自动化评测与低模重拓扑**：无头测量几何质量（焊缝前后拓扑、水密性、边界/非流形边、贴图分辨率）、Cycles Metal 四视角棚拍 + 线框渲染、自动 `Decimate 10K + EMIT 通道 4-map PBR 烘焙`（BaseColor/Normal/Roughness/Metallic），以及 `Voxel Remesh + QuadriFlow 5K` 纯四边面探测。
+| 从哪里开始 | 本机流程 | 产物 |
+| --- | --- | --- |
+| [Sculta 示例](examples/beacon.sculta) | 脚本建模 → 合并分件与材质 | 分件原件、静态 GLB |
+| 已有带贴图的 GLB | 减面 → 分块展 UV → 烘焙 → 检查 | 低模、质检图、JSON |
+| 参考图片 | TripoSG 或混元生成几何 → 混元绘制材质 → 默认后处理 | 高低模、评测和展厅 |
 
-## 实测核心结论（3 组标准测试图横向对比）
+仓库提供本地工作流、示例源文件和实验记录。模型权重、生成的 GLB 和任务日志保存在用户机器上。文档站是纯静态页面，无需连接建模服务。
 
-完整量化表与双模型同屏对比图见 [results/REPORT.md](results/REPORT.md)：
+## 快速开始
 
-- **速度与内存（M2 Ultra 64 GB）**
-  - `Hunyuan3D-2.1 (MLX)`：3 个案例极其稳定，总耗时 **310–313s（~5m 10s）**，Stage 1 峰值 8.1 GB / Stage 2 峰值 15.3 GB（进程 RSS ~12.6 GB）。
-  - `TripoSG 1.5B (MPS) + HY2.1-Paint (MLX)`：总耗时 **244–326s（4m 04s – 5m 26s）**；TripoSG 50 步扩散本身仅需 **1.4 秒**，瓶颈在 512³ SDF 网格解码（95–177s），峰值内存仅 **~6.1 GB**。
-- **造型质量对比（TripoSG vs Hunyuan3D-2.1）**
-  - **硬表面宝箱**（[compare_01_hard_surface_chest.png](results/compare_01_hard_surface_chest.png)）：`TripoSG` 大平面与背面金属条更笔直顺滑；`Hunyuan3D-2.1` 前锁纯几何微浮雕更深，贴 2K PBR 后两者均接近商用高模水准。
-  - **风格化角色狐狸骑士**（[compare_02_character_fox_knight.png](results/compare_02_character_fox_knight.png)）：`TripoSG` 胜出——尾巴自然侧后卷翘、头身比例与披风更贴合原图（`Hunyuan3D-2.1` 尾巴向正后方直伸偏硬），且快了约 1 分钟。
-  - **镂空雕花鸟笼提灯**（[compare_03_hollow_filigree_lantern.png](results/compare_03_hollow_filigree_lantern.png)）：`TripoSG` 明显胜出——细栏杆更均匀通透、粘连大幅减少，内部镂空与悬空晶体清晰可见（代价是细杆减面后非流形边略多）。
-- **游戏低模化与 Tripo P2.0 的差距**
-  - **静态低模道具**：`焊接 UV 缝 → Decimate 10K → Cycles EMIT PBR 烘焙` 全部 6/6 成功，仅耗时 **2.3–2.4 秒**，体积从 8–11 MB 压至 **2.6–3.2 MB**，视觉几乎无损。
-  - **原生四边面拓扑（对标 Tripo P2.0）**：仍是本地最大短板。Blender `QuadriFlow` 仅在简单闭合硬表面（Hunyuan3D 宝箱）上跑出 4,867 纯四边面（且为均匀体素流场而非语义布线），角色与镂空模型均因薄壁非流形失败跳过。
+当前安装器面向 macOS arm64。准备 Xcode 命令行工具、[uv](https://docs.astral.sh/uv/) 和[稳定版 Rust](https://rustup.rs/)，从仓库根目录运行。首次安装需要联网。实测环境为 Apple M2 Ultra、64 GB 统一内存，尚未确定最低内存需求。
 
-## 目录结构
+### 用一个信号灯验证安装
 
-```text
-inputs/                 # 3 张标准测试参考图（硬表面、角色、镂空薄片）
-scripts/
-  setup_hunyuan.sh      # 配置 .venv-hunyuan 与 third_party/Hunyuan3D-2.1-mlx
-  setup_triposg.sh      # 配置 .venv-triposg 与 third_party/TripoSG（含 MPS 兼容补丁）
-  setup_trellis2.sh     # 配置 third_party/trellis-mac（需 HF gated 权限）
-  run_hunyuan.py        # 运行 Hunyuan3D-2.1 MLX（支持 --existing-mesh 仅跑 Stage 2 PBR 贴图）
-  run_triposg.py        # 运行 TripoSG 1.5B (MPS) 并记录耗时/峰值内存
-  run_trellis2.py       # 运行 TRELLIS.2 并记录耗时/峰值内存
-  eval_blender.py       # Blender 5.1 几何体检 + 4 视角渲染 + 10K 低模烘焙 + QuadriFlow 测试
-  make_report.py        # 汇总对比图与 results/REPORT.md
-results/                # 横向对比图、summary.json、REPORT.md（纳入 git）
-outputs/                # 原始 GLB 与中间产物（已 gitignore）
-third_party/            # 上游代码仓库（已 gitignore）
-weights/                # 本地权重目录（已 gitignore）
-```
-
-## 快速复现
+无需 AI 权重。安装器使用 Python 3.12 环境，校验 Sculta 二进制、Hullyeah 源码并执行核心与补图测试。
 
 ```bash
-# 1. 安装环境
-bash scripts/setup_hunyuan.sh
-bash scripts/setup_triposg.sh
-
-# 2. 路线 A：Hunyuan3D-2.1 (MLX) 端到端
-.venv-hunyuan/bin/python scripts/run_hunyuan.py \
-  --image inputs/01_hard_surface_chest.png \
-  --out-dir outputs/hunyuan/01_hard_surface_chest
-
-# 3. 路线 B：TripoSG 1.5B (MPS) 几何 + Hunyuan3D-2.1 (MLX) PBR 贴图
-.venv-triposg/bin/python scripts/run_triposg.py \
-  --image inputs/01_hard_surface_chest.png \
-  --out-dir outputs/triposg/01_hard_surface_chest --dtype float16
-.venv-hunyuan/bin/python scripts/run_hunyuan.py \
-  --image inputs/01_hard_surface_chest.png \
-  --out-dir outputs/triposg/01_hard_surface_chest \
-  --existing-mesh outputs/triposg/01_hard_surface_chest/shape.glb
-
-# 4. Blender 体检、渲染与 10K 低模重拓扑烘焙
-blender -b --python-exit-code 1 --python scripts/eval_blender.py -- \
-  --glb outputs/triposg/01_hard_surface_chest/textured.glb \
-  --out-dir outputs/triposg/01_hard_surface_chest/eval \
-  --retopo-target 10000
-
-# 5. 生成汇总报告与横向对比图
-.venv-hunyuan/bin/python scripts/make_report.py
+bash scripts/setup_postprocess.sh
 ```
 
-## 持续建模服务与 GitHub Actions CI（形态 B）
+```bash
+bash scripts/build_scene.sh examples/beacon.sculta outputs/beacon
+```
 
-本机作为 7×24 M2 Ultra 建模节点运行两层常驻 `LaunchAgent`（均开启 `ProcessType=Interactive` 保证 60 核 Metal GPU 全速）：
+打开 `outputs/beacon/source.glb` 和 `outputs/beacon/baked.glb` 比较分件版和材质合并版。重新运行时使用不同的输出目录。`scripts/build_scene.sh` 只接受可信的本地脚本。
 
-1. **本机单槽 FIFO 建模服务（`dev.gizmodel.service`，`http://127.0.0.1:18765`）**
-   - 持久化运行时目录：`~/.local/gizmodel-runtime/`（与临时 worktree 解耦，缓存权重与双虚拟环境，零冷启动）。
-   - 提供 Web 仪表盘（支持网页上传参考图、查看队列与一键打开单任务 3D 展厅）与 REST API（`POST /api/jobs`、`GET /api/jobs/<id>`）。
-   - 严格单槽 FIFO 串行消费 Metal GPU，每阶段独立子进程隔离释放显存，避免本机 Agent 与 CI 任务互相抢卡。
-2. **GitHub Actions Self-Hosted Runner（`~/.local/actions-runner-gizmodel/`）**
-   - 挂载到私有仓库 `Sid9017/gizmodel`（标签：`self-hosted,macOS,ARM64,m2-ultra,gizmodel`）。
-   - CI workflow [`.github/workflows/generate-3d.yml`](.github/workflows/generate-3d.yml) 通过 `scripts/submit_job.py` 向同一本机队列提交任务，自动产出并上传 40K PBR GLB、10K 低模 GLB、Cycles 多视角质检图与独立 3D `showcase.html` Artifact。
+### 处理已有高模
 
-### 安装与运维
+将带贴图的静态文件放在 `textured.glb`。使用内嵌 PNG 和 `TEXCOORD_0`。这里不需要启动服务。
 
 ```bash
-# 安装/更新持久化运行时与 LaunchAgent 服务
+~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024
+```
+
+`outputs/demo/retopo_decimate_6000.glb` 是合并后的静态低模。文件名记录预算，实际面数见 `eval_metrics.json`。脚本保留高模作为材质来源，Sculta 仅产生目标几何。CPU 预览用于快速检查颜色和轮廓，最终材质以支持 glTF PBR 的查看器为准。
+
+### 从图片生成
+
+先核对 [模型权重与素材的授权](THIRD_PARTY.md)。完整安装会在用户目录中安装模型代码、Python 环境、原生工具和 macOS LaunchAgent，并启动仅供本机访问的单槽队列。已有本机任务时请等任务完成再升级。
+
+```bash
 bash scripts/install_service.sh
-
-# 注册/重启 GitHub Self-Hosted Runner（内置安全护栏：拒绝挂到 Public 仓）
-bash scripts/install_runner.sh Sid9017/gizmodel
-
-# 本地命令行直接提交一个建模任务并拉回产物
-python3 scripts/submit_job.py \
-  --image inputs/01_hard_surface_chest.png \
-  --pipeline triposg+hy2.1 \
-  --name my-chest \
-  --out-dir ./my_output
-
-# 通过 GitHub Actions CI 远程触发单资产建模（支持连发排队，不会丢单）
-gh workflow run generate-3d.yml -R Sid9017/gizmodel \
-  -f image_path=inputs/02_character_fox_knight.png \
-  -f pipeline=triposg+hy2.1 \
-  -f name=ci-fox-knight
-
-# 通过 GitHub Actions CI 按清单批量建模（打包全部 GLB + 统一 3D 验收展厅）
-gh workflow run batch-generate-3d.yml -R Sid9017/gizmodel \
-  -f manifest_path=batches/sample.yaml \
-  -f batch_name=my-batch
-
-# 或直接对一个图片文件夹批量建模（本机或 CI 均支持）
-python3 scripts/run_batch.py \
-  --input-dir inputs \
-  --out-dir ./batch_out \
-  --batch-name local-batch
 ```
 
-### 批量输出结构（`batch_artifact` / `--out-dir`）
+打开 [本机队列](http://127.0.0.1:18765)，或通过 Python 标准库客户端提交任务。首次生成可能需要下载权重，并按上游要求完成授权。
 
-```text
-batch_out/
-├── glb_lowpoly/<name>.glb     # 游戏低模合集（~10K tris + 4 通道 PBR，直接拖进引擎）
-├── glb_40k/<name>.glb         # 40K 原始高精 PBR 合集
-├── batch_showcase.html        # 多资产统一 3D 交互验收展厅（双击即可离线查看）
-├── batch_summary.md           # 量化汇总表（同步显示在 GitHub Actions Summary）
-├── batch_report.json          # 机器可读批量报告
-└── assets/<name>/             # 单资产完整渲染图、体检 JSON 与日志
+```bash
+python3 scripts/submit_job.py --image inputs/02_character_fox_knight.png --name fox --retopo-target 6000 --out-dir outputs/fox
 ```
 
+| 参数 | 作用 |
+| --- | --- |
+| `--pipeline triposg+hy2.1` | 默认，MPS 几何与 MLX 材质 |
+| `--pipeline hunyuan2.1` | 纯 MLX 路线 |
+| `--pipeline triposg-shape` | 白模与 CPU 预览，跳过减面烘焙 |
+| `--skip-eval` | 只生成原始模型，跳过所有后处理 |
+| `--retopo-target` | 三角面预算，默认 10000，接受 1 至 100000。极低预算可能导致几何失败 |
+| `--bake-size` | 图集边长，默认 1024，可选 2048 |
 
+### 批量运行
+
+```bash
+python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict
+```
+
+也可将 `--manifest batches/sample.yaml` 换为 `--input-dir inputs`。为新一批任务选择新目录。`--skip-existing` 适合输入图片和清单未变的断点续跑，它不会校验图片内容。`--strict` 让任意一项失败时返回非零状态。
+
+- `glb_lowpoly/` 收集低模，`glb_40k/` 收集高模或白模。
+- `assets/` 按名称保存任务记录、评测图、日志和模型。
+- `batch_report.json` 和 `batch_summary.md` 记录每件资产的结果。
+- `batch_showcase.html` 是交互式查看器，Three.js 依赖通过 CDN 加载。离线时可以直接查看 PNG 和 GLB。
+
+## 结果与限制
+
+对 21 个带贴图的 AI 高模，在相同机位和灯光下比较输出与原高模的正面渲染。RGB 平均绝对差取逐件中位数，越低越接近。独立流程的后处理时间中位数为 409.4 ms，含减面、展 UV、1K 烘焙和导出，不含图片生成高模、编译与渲染。
+
+| 流程 | 颜色误差 | 低模与 UV |
+| --- | ---: | --- |
+| Blender 5.1 基准 | 4.92 | Blender |
+| Hullyeah 上游版 | 37.86 | 与基准共用 |
+| Hullyeah 本地补丁 | 5.41 | 与基准共用 |
+| Sculta + Hullyeah 本地补丁 | 5.60 | 独立生成 |
+
+- [实测数据](docs/measurements.js)和 [交互页面](docs/index.html) 可下载到本地查看。早期三种参考图的生成对比见 [历史报告](results/REPORT.md) 和[复现方法](experiments/blender/README.md)。
+- 仅处理可信的静态几何。网格合并会丢失部件层级。暂不支持骨骼、动画、多套 UV、外部纹理、JPEG 或 KTX2。目标引擎需支持 `KHR_materials_emissive_strength` 才能还原高亮发光。
+- 原始 AI 网格可能不水密，Sculta 使用非严格模式并保留诊断。请查阅 `sculta.log` 和 `eval_metrics.json`。没有执行 QuadriFlow。烘焙版法线取自几何，未转移源法线图。评测数据不代表实际游戏帧率。
+
+## 本机维护
+
+默认运行目录为 `~/.local/gizmodel-runtime/`。可在安装和运行前设置 `GIZMODEL_RUNTIME_DIR` 改变位置，命令中的 Python 路径也需对应调整。`SCULTA_ARCHIVE` 和 `HULLYEAH_ARCHIVE` 接受官方固定版本的本地 tar.gz 包。首次创建 Python 环境仍需安装依赖。
+
+- `GET /api/health` 显示运行环境、工具状态和队列。`GET /api/jobs` 列出最近任务。
+- `POST /api/jobs` 接受 JSON 或表单。`GET /api/jobs/<id>` 返回进度和产物链接。用 `GIZMODEL_URL` 指定本地客户端地址。
+- 服务允许读取本机文件和获取 URL，只应在可信的本机环境使用。不要将端口或运行目录暴露到公网。静态说明站只需发布 `docs/`。
+- 安装器会注册开机任务。先等队列清空，再按需停止任务，历史模型仍保存在运行目录。
+
+```bash
+launchctl bootout "gui/$(id -u)/dev.gizmodel.service"
+```
+
+## 贡献与许可
+
+欢迎提交可复现的测试、贴图处理改进和平台适配。请阅读 [贡献指南](CONTRIBUTING.md)。自有代码使用 [MIT](LICENSE)。第三方程序、模型权重和展示素材分别适用其授权条件，详见 [第三方声明](THIRD_PARTY.md)。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Batch 3D asset generator for gizmodel (local FIFO service & GitHub Actions CI).
+"""Batch 3D asset generator for gizmodel (local FIFO service).
 
 Supports:
   1. Manifest file (.yaml or .json) with per-asset overrides
@@ -11,7 +11,7 @@ Outputs a cleanly structured batch directory:
     glb_40k/<name>.glb          # 40K PBR GLBs (or raw shape GLBs for triposg-shape)
     assets/<name>/...           # Per-asset renders, metrics, logs, showcase.html
     batch_showcase.html         # Unified interactive 3D HTML viewer for the whole batch
-    batch_summary.md            # Markdown table (ready for GITHUB_STEP_SUMMARY)
+    batch_summary.md            # Markdown table
     batch_report.json           # Machine-readable batch report
 """
 
@@ -478,7 +478,16 @@ def main() -> None:
             "status": "failed",
         }
 
-        if args.skip_existing and expected_primary.is_file():
+        expected_low = asset_out / 'eval' / f'retopo_decimate_{retopo_target}.glb'
+        shape_only = pipeline == 'triposg-shape'
+        job_file = asset_out / 'job.json'
+        cached = json.loads(job_file.read_text()) if args.skip_existing and job_file.exists() else {}
+        reusable = (cached.get('status') == 'succeeded' and cached.get('pipeline') == pipeline
+                    and cached.get('seed') == seed and expected_primary.is_file()
+                    and (shape_only or (expected_low.is_file() and cached.get('bake_size') == bake_size
+                         and cached.get('retopo_target') == retopo_target
+                         and (cached.get('eval_summary') or {}).get('backend') == 'sculta+hullyeah')))
+        if args.skip_existing and reusable:
             print(f"[batch] Skipping {name} — already exists at {expected_primary}", flush=True)
             rc = 0
         else:
@@ -511,7 +520,7 @@ def main() -> None:
             proc = subprocess.run(cmd, check=False)
             rc = proc.returncode
 
-        if rc == 0 and expected_primary.is_file():
+        if rc == 0 and expected_primary.is_file() and (shape_only or expected_low.is_file()):
             rec["status"] = "succeeded"
             job_meta = json.loads((asset_out / "job.json").read_text()) if (asset_out / "job.json").exists() else {}
             ev = (job_meta.get("eval_summary") or {})
@@ -519,6 +528,7 @@ def main() -> None:
             rec["duration_s"] = job_meta.get("duration_s")
             rec["raw_tris"] = ev.get("raw_tris")
             rec["raw_mb"] = ev.get("raw_mb") or round(expected_primary.stat().st_size / (1024 * 1024), 2)
+            rec["backend"] = ev.get("backend")
             rec["retopo_tris"] = ev.get("retopo_tris")
             rec["retopo_mb"] = ev.get("retopo_mb")
 
@@ -526,14 +536,13 @@ def main() -> None:
             shutil.copy2(expected_primary, dst_40k)
             rec["glb_40k_rel"] = dst_40k.relative_to(args.out_dir).as_posix()
 
-            lp_files = sorted((asset_out / "eval").glob("retopo_decimate_*.glb")) if (asset_out / "eval").is_dir() else []
-            if lp_files:
+            if not shape_only:
                 dst_lp = glb_lp_dir / f"{name}.glb"
-                shutil.copy2(lp_files[0], dst_lp)
+                shutil.copy2(expected_low, dst_lp)
                 rec["glb_lowpoly_rel"] = dst_lp.relative_to(args.out_dir).as_posix()
         else:
             rec["status"] = "failed"
-            rec["error"] = f"submit_job exited with code {rc}"
+            rec["error"] = f"submit_job exited with code {rc}" if rc else "Missing GLB output"
 
         records.append(rec)
 

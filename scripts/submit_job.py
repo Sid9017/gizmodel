@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Submit a 3D modeling job to the local gizmodel FIFO service and download artifacts.
 
-Uses only Python 3 stdlib so GitHub Actions CI and any local agent can call it
-directly with `/usr/bin/env python3` (no virtualenv required).
+The client needs only the Python standard library.
 """
 
 from __future__ import annotations
@@ -136,9 +135,10 @@ def main() -> None:
         f"- **Job ID**: `{job_id}`",
         f"- **Pipeline**: `{cur['pipeline']}`",
         f"- **Total Duration**: `{cur.get('duration_s')}s`",
+        f"- **Post-processing**: `{ev.get('backend', 'skipped')}`",
         f"- **Raw Mesh**: `{ev.get('raw_tris', '—')}` tris (`{ev.get('raw_mb', '—')} MB`)",
-        f"- **Low-Poly Baked Mesh**: `{ev.get('retopo_tris', '—')}` tris (`{ev.get('retopo_mb', '—')} MB`, baked in `{ev.get('retopo_bake_s', '—')}s`)",
-        f"- **Interactive Preview**: open `showcase.html` from the downloaded artifact (or `http://127.0.0.1:18765/api/jobs/{job_id}/files/showcase.html` on the runner host)",
+        f"- **Low-Poly Baked Mesh**: `{ev.get('retopo_tris', '—')}` tris (`{ev.get('retopo_mb', '—')} MB`, processed in `{ev.get('retopo_bake_s', '—')}s`)",
+        f"- **Interactive Preview**: open `showcase.html` from the downloaded artifact (or `{base}/api/jobs/{job_id}/files/showcase.html`)",
         "",
         "### Downloaded Artifacts",
         "",

@@ -13,3 +13,14 @@ outputs/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local assets, model runs, and compiled tools
+*.glb
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+batch_out/
+.local/
+.env
+tools/pbr/gizmodel-pbr

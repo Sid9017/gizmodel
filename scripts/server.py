@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Persistent single-slot FIFO 3D modeling service for Apple Silicon (M2 Ultra).
 
-Shared by both local agents/developers and GitHub Actions self-hosted runners so
-Metal GPU jobs serialize cleanly without contention or memory leaks.
+Serializes local web and CLI jobs on the same Metal device.
 
 Endpoints:
   GET  /                         Live web dashboard + job submission form
@@ -43,13 +42,15 @@ from typing import Any
 
 from PIL import Image
 
+import eval_native
+
 RUNTIME_DIR = Path(os.environ.get("GIZMODEL_RUNTIME_DIR", str(Path.home() / ".local" / "gizmodel-runtime"))).expanduser().resolve()
 SCRIPTS_DIR = Path(os.environ.get("GIZMODEL_SCRIPTS_DIR", str(Path(__file__).resolve().parent))).expanduser().resolve()
 JOBS_DIR = RUNTIME_DIR / "jobs"
 HOST = os.environ.get("GIZMODEL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("GIZMODEL_PORT", "18765"))
 API_TOKEN = os.environ.get("GIZMODEL_API_TOKEN", "").strip()
-BLENDER_BIN = os.environ.get("GIZMODEL_BLENDER_BIN", shutil.which("blender") or "/opt/homebrew/bin/blender")
+SCULTA_BIN, PBR_BIN = eval_native.tools(RUNTIME_DIR)
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 VALID_PIPELINES = ("triposg+hy2.1", "hunyuan2.1", "triposg-shape")
@@ -224,6 +225,7 @@ side.innerHTML = `
     <div><span>原始大小</span><strong>${{raw.glb_size_mb ?? '—'}} MB</strong></div>
     <div><span>低模面数</span><strong>${{(lp.triangulated_faces || 0).toLocaleString()}}</strong></div>
     <div><span>低模大小</span><strong>${{lp.glb_size_mb ?? '—'}} MB</strong></div>
+    ${{lp.hullyeah ? `<div><span>后处理</span><strong>Sculta + Hullyeah</strong></div><div><span>烘焙分辨率</span><strong>${{lp.bake_size}} px</strong></div>` : ''}}
   </div>`;
 
 document.getElementById('gal').innerHTML = (D.renders || []).map(r =>
@@ -372,7 +374,9 @@ class JobManager:
             "scripts_dir": str(SCRIPTS_DIR),
             "hunyuan_ready": hy_py.exists() and (RUNTIME_DIR / "third_party" / "Hunyuan3D-2.1-mlx").exists(),
             "triposg_ready": tsg_py.exists() and (RUNTIME_DIR / "third_party" / "TripoSG").exists(),
-            "blender_ready": Path(BLENDER_BIN).exists(),
+            "postprocessor": eval_native.BACKEND,
+            "sculta_ready": SCULTA_BIN.is_file() and os.access(SCULTA_BIN, os.X_OK),
+            "hullyeah_ready": PBR_BIN.is_file() and os.access(PBR_BIN, os.X_OK),
         }
 
     def health(self) -> dict[str, Any]:
@@ -411,6 +415,10 @@ class JobManager:
         if pipeline not in VALID_PIPELINES:
             raise ValueError(f"Unsupported pipeline '{pipeline}'. Must be one of {VALID_PIPELINES}")
 
+        target = int(params.get("retopo_target", 10000))
+        size = int(params.get("bake_size", 1024))
+        eval_native.validate(target, size)
+
         # Validate image bytes with Pillow and normalize to PNG
         try:
             im = Image.open(io.BytesIO(img_bytes))
@@ -430,8 +438,8 @@ class JobManager:
             "name": name or job_id,
             "source": str(params.get("source", "api")),
             "pipeline": pipeline,
-            "retopo_target": int(params.get("retopo_target", 10000)),
-            "bake_size": int(params.get("bake_size", 1024)),
+            "retopo_target": target,
+            "bake_size": size,
             "seed": int(params.get("seed", 42)),
             "steps": int(params.get("steps", 50)),
             "skip_eval": bool(params.get("skip_eval", False)),
@@ -523,6 +531,10 @@ class JobManager:
         pipeline = job["pipeline"]
 
         try:
+            if not job.get("skip_eval") and pipeline != "triposg-shape":
+                for tool in (SCULTA_BIN, PBR_BIN):
+                    if not tool.is_file() or not os.access(tool, os.X_OK):
+                        raise RuntimeError(f"Missing {tool.name}; rerun scripts/install_service.sh")
             if pipeline == "triposg+hy2.1":
                 self._update(job_id, stage="triposg_shape")
                 self._run_step(
@@ -582,11 +594,13 @@ class JobManager:
             else:
                 raise ValueError(f"Unknown pipeline: {pipeline}")
 
-            if not job.get("skip_eval") and target_glb.exists():
-                self._update(job_id, stage="blender_eval_retopo")
+            if not target_glb.is_file():
+                raise RuntimeError(f"Generation did not produce {target_glb.name}")
+            if not job.get("skip_eval"):
+                stage = "mesh_preview" if pipeline == "triposg-shape" else "sculta_hullyeah"
+                self._update(job_id, stage=stage)
                 cmd = [
-                    BLENDER_BIN, "-b", "--python-exit-code", "1",
-                    "--python", str(SCRIPTS_DIR / "eval_blender.py"), "--",
+                    hy_py, str(SCRIPTS_DIR / "eval_native.py"),
                     "--glb", str(target_glb),
                     "--out-dir", str(job_dir / "eval"),
                     "--retopo-target", str(job["retopo_target"]),
@@ -620,6 +634,10 @@ class JobManager:
                     artifacts[rel] = f"/api/jobs/{job_id}/files/{rel}"
 
             eval_summary = {
+                "backend": ev.get("backend"),
+                "renderer": ev.get("renderer"),
+                "bake_size": ev.get("retopo_decimate", {}).get("bake_size"),
+                "bake_s": ev.get("retopo_decimate", {}).get("hullyeah", {}).get("bake_s"),
                 "raw_tris": ev.get("raw", {}).get("triangulated_faces"),
                 "raw_mb": ev.get("raw", {}).get("glb_size_mb"),
                 "retopo_tris": ev.get("retopo_decimate", {}).get("triangulated_faces"),
@@ -700,7 +718,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   <header>
     <div>
       <h1>gizmodel · Apple M2 Ultra 3D 建模服务</h1>
-      <div class="sub">单槽 FIFO GPU 队列 — 本机 Agent、网页上传与 GitHub Actions CI 共用，防抢 Metal GPU</div>
+      <div class="sub">网页和命令行共用本机队列，按提交顺序处理</div>
     </div>
     <div id="health-pill" class="pill"><span class="dot"></span>连接中...</div>
   </header>
@@ -740,26 +758,28 @@ async function refresh() {
     fetch('/api/jobs').then(r => r.json()),
   ]);
   const hp = document.getElementById('health-pill');
-  if (h.active_job) {
+  if (!h.runtime.sculta_ready || !h.runtime.hullyeah_ready) {
+    hp.textContent = 'Sculta / Hullyeah 未就绪';
+  } else if (h.active_job) {
     hp.innerHTML = `<span class="dot busy"></span>运行中: ${h.active_job.name} (${h.active_job.stage}) · 排队 ${h.queue_depth}`;
   } else {
-    hp.innerHTML = `<span class="dot"></span>GPU 空闲 · 排队 ${h.queue_depth}`;
+    hp.innerHTML = `<span class="dot"></span>GPU 空闲 · Sculta + Hullyeah · 排队 ${h.queue_depth}`;
   }
   const rows = document.getElementById('rows');
   if (!j.jobs.length) {
-    rows.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">暂无任务，可在左侧上传参考图或通过 GitHub Actions / submit_job.py 提交。</td></tr>';
+    rows.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">暂无任务，可在左侧上传参考图或通过 submit_job.py 提交。</td></tr>';
     return;
   }
   rows.innerHTML = j.jobs.map(x => {
     const a = x.artifacts || {};
     const thumb = a['eval/raw_front_3q.png'] || a['input.png'] || '';
     const ev = x.eval_summary || {};
-    const meta = x.duration_s ? `${x.duration_s}s` + (ev.retopo_mb ? ` · 10K ${ev.retopo_mb}MB` : (ev.raw_mb ? ` · ${ev.raw_mb}MB` : '')) : (x.stage || '—');
+    const meta = x.duration_s ? `${x.duration_s}s` + (ev.retopo_mb ? ` · ${ev.retopo_tris ?? "低模"} tris · ${ev.retopo_mb}MB` : (ev.raw_mb ? ` · ${ev.raw_mb}MB` : '')) : (x.stage || '—');
     const links = [];
     if (a['showcase.html']) links.push(`<a href="${a['showcase.html']}" target="_blank">3D 展厅</a>`);
-    if (a['textured.glb']) links.push(`<a href="${a['textured.glb']}" download>40K GLB</a>`);
+    if (a['textured.glb']) links.push(`<a href="${a['textured.glb']}" download>原始 GLB</a>`);
     const lpKey = Object.keys(a).find(k => k.startsWith('eval/retopo_decimate_') && k.endsWith('.glb'));
-    if (lpKey) links.push(`<a href="${a[lpKey]}" download>10K GLB</a>`);
+    if (lpKey) links.push(`<a href="${a[lpKey]}" download>低模 GLB</a>`);
     if (a['shape.glb']) links.push(`<a href="${a['shape.glb']}" download>白模 GLB</a>`);
     links.push(`<a href="/api/jobs/${x.id}/log" target="_blank">日志</a>`);
     return `<tr>

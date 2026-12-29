@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>gizmodel · 在本地制作游戏模型</title>
+  <meta name="description" content="从参考图或已有 GLB 出发，在本机完成减面、UV 展开和 PBR 烘焙。查看 21 个模型的实测数据与渲染对照。">
+  <link rel="stylesheet" href="style.css">
+  <script src="measurements.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#guide">跳到快速开始</a>
+<header><nav class="wrap"><a href="#top" class="mark"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M16 2 29 9v14l-13 7-13-7V9zM3 9l13 7 13-7M16 16v14M10 13v6l6 4 6-4v-6"/></svg>gizmodel</a>
+<a href="#workflow">工作原理</a><a href="#compare">模型对照</a><a href="#guide">快速开始</a><a href="#license">许可</a><a class="repo" href="https://github.com/Sid9017/gizmodel">GitHub ↗</a>
+<div class="language"><a href="index.html" lang="zh-CN" hreflang="zh-CN">中文</a><a href="en.html" lang="en" hreflang="en">EN</a></div></nav></header>
+<main id="top">
+  <section class="hero wrap" aria-label="模型展厅">
+    <div class="lead"><h1>从一张图，<br>到<em>游戏低模。</em></h1>
+      <p>在 Mac 上生成 3D 模型，按三角面预算减面，再把高模的材质细节烘焙到低模。</p>
+      <div class="actions"><a class="button" href="#guide">本地运行 <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16H27M17 6l10 10-10 10"/></svg></a><a href="#compare">浏览模型</a></div>
+    </div>
+    <div class="stage"><img id="hero" src="assets/00-front-4.webp" alt="狐狸骑士" width="640" height="640"><button id="rotate">查看背面</button></div>
+    <div class="strip"><div aria-live="polite"><b id="hero-name">狐狸骑士</b><small>独立烘焙成品</small></div><div id="thumbs"></div><div class="figures"><b id="tri">9,977 tris</b><small id="timing">481.6 ms · 1K PBR</small></div></div>
+    <div class="subline"><span>Sculta × Hullyeah</span><span>21 个模型的后处理中位耗时 · 409.4 ms</span></div>
+  </section>
+  <section id="workflow" class="wrap">
+    <h2>从高模到游戏资产</h2><p class="intro">原始高模始终保留。Sculta 只负责简化几何，Hullyeah 在低模的每个纹素上寻找对应的高模表面，恢复细节。已有贴图的高模可以直接从第二步开始。</p>
+    <ol class="steps"><li><h3>生成带材质的高模</h3><p>TripoSG 在 MPS 上生成白模，混元 3D 2.1 在 MLX 上绘制材质。也可以用混元完成两步，或只输出白模。</p><small>PNG / JPEG → GLB</small></li><li><h3>按预算减面</h3><p>Sculta 简化三角网格。设置目标三角面数，保留主要轮廓。焊接后实际面数可能略少于目标。</p><small>Sculta 0.6.0</small></li><li><h3>展开 UV 与烘焙</h3><p>Hullyeah 分块排布 UV，烘焙底色、法线和 ORM 贴图。本地补丁会采样粗糙度、金属度和自发光。</p><small>Hullyeah 0.4.0 + Rust 补丁</small></li><li><h3>检查并导出</h3><p>在本机查看 GLB、线框和多角度预览。批量任务会分别整理原始模型、低模和每件资产的评测记录。</p><small>GLB / PNG / JSON / HTML</small></li></ol>
+  </section>
+  <section class="lab" id="compare"><div class="wrap">
+    <h2>同一模型，逐项对照</h2><p class="intro">点击模型放大，切换视角检查盔甲反光、木板纹理和镂空边缘。每张图下方是与参考图的颜色误差，越小越接近原图。</p>
+    <div class="tools"><div class="tabs" id="sets"><button aria-pressed="true">AI 高模转低模</button><button aria-pressed="false">分件材质合并</button></div><label>模型 <select id="model"></select></label><div class="tabs" id="angles"><button aria-pressed="true">正面</button><button aria-pressed="false">背面</button></div></div>
+    <div id="plates" aria-live="polite"></div><p id="caption"></p><noscript>请启用 JavaScript 切换模型和查看逐件数据。</noscript>
+    <div class="results"><h3>21 件 AI 资产的实测结果</h3><p>补丁把正面颜色误差中位数从 37.86 降到 5.41。换成独立的减面和 UV 流程后为 5.60，21 件中有 11 件的误差低于 Blender。两种模型的几何和 UV 布局也会影响比较结果。</p></div>
+    <div class="scroll"><table><thead><tr><th>处理方案</th><th>误差中位数</th><th>低模与 UV 来源</th></tr></thead><tbody><tr><td>Blender 5.1</td><td>4.92</td><td>Blender</td></tr><tr><td>Hullyeah 原版</td><td>37.86</td><td>共用 Blender 几何与 UV</td></tr><tr><td>Hullyeah 补丁</td><td>5.41</td><td>共用 Blender 几何与 UV</td></tr><tr><td>Sculta + Hullyeah 补丁</td><td>5.60</td><td>独立减面、展 UV、烘焙</td></tr></tbody></table></div>
+    <details><summary>查看 21 个模型的三角面数、耗时和逐项误差</summary><div class="scroll"><table id="all"><thead><tr><th>模型</th><th>Blender</th><th>原版</th><th>补丁</th><th>独立流程</th><th>输出面数</th><th>耗时 / ms</th></tr></thead><tbody></tbody></table></div></details>
+    <details><summary>测试方法、时间范围和已知局限</summary><p>在 M2 Ultra 64 GB 上，对 21 个约 40K 三角面的原始 GLB 做一次本地处理，狐狸骑士的预算为 10K，其余为 6K。独立流程从读取高模到导出 1K PBR 低模的中位耗时为 409.4 毫秒，最长为 608.4 毫秒。未计入生成高模和评测渲染所用时间。</p><p>统一用 Cycles、AgX、640 × 640、12 采样渲染。同一视角中，对两图共同不透明像素的 RGB 通道取平均绝对差，范围为 0 到 255。统计使用原始 PNG，此页展示压缩图。共用低模的实验会清除目标材质。早期借用 Blender 金属度与粗糙度图的诊断组为 5.40，新补丁直接读取原高模的贴图。</p><p>21 个样本的双向表面距离 P95 中位数，Blender 为 0.1387%，Sculta 为 0.1385%。测量从高低模各抽取 30,000 个表面点，计算到另一网格的最近距离，再用高模最长边归一化。颜色误差和表面距离均不能代表引擎帧率、布线质量或骨骼动画表现。</p></details>
+    <details><summary>程序化建模与自发光实验</summary><p>用四份写好的 Sculta 脚本直接搭建零件。Hullyeah 在副本上焊接并按零件面积分组展开 UV，合并为单网格、单材质，五轮中位耗时为 83.2–120.7 毫秒。该组是补丁前的计时，不含编写脚本。整模直接排布时，狐狸骑士超过 150 秒超时。</p><p>补丁加入自发光贴图和强度扩展后，蒸汽塔整图的正面误差从 3.175 降至 0.824。目标引擎需要支持 KHR_materials_emissive_strength 才能还原超过 1 的发光强度。</p><button class="link" id="tower">查看蒸汽塔的晶体</button></details>
+    <details id="history"><summary>早期实验 · 图片到高模的两条路线</summary><p>Apple M2 Ultra 64 GB 上的单件生成时间，含高模与材质。历史低模测试用 Blender 5.1，未计入这张表的生成耗时。</p><div class="scroll"><table><thead><tr><th>参考图</th><th>混元 3D 2.1</th><th>TripoSG + 混元贴图</th></tr></thead><tbody><tr><td>宝箱</td><td>309.8 s</td><td>326.2 s</td></tr><tr><td>狐狸骑士</td><td>309.6 s</td><td>243.7 s</td></tr><tr><td>提灯</td><td>313.4 s</td><td>253.0 s</td></tr></tbody></table></div><div class="sheets"><a href="assets/history-0.webp">查看宝箱对照图</a><a href="assets/history-1.webp">查看狐狸对照图</a><a href="assets/history-2.webp">查看提灯对照图</a></div></details>
+  </div></section>
+  <section class="wrap" id="guide"><h2>在自己的 Mac 上运行</h2><p class="intro">已在 Apple Silicon 上验证。先安装 Xcode 命令行工具、<a href="https://docs.astral.sh/uv/">uv</a> 和 <a href="https://rustup.rs/">Rust</a>，下载仓库并进入根目录。首次安装需联网。选择已有的输入类型查看命令。</p>
+    <div class="tabs" id="routes"><button aria-pressed="true">已有 GLB</button><button aria-pressed="false">参考图片</button><button aria-pressed="false">Sculta 脚本</button></div>
+    <article class="recipe"><h3>只安装后处理工具</h3><p>无需下载 AI 权重。把可信的静态 GLB 放在仓库根目录，命名为 textured.glb。示例的目标是 6,000 个三角面和 1K 贴图。</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024</code></pre><p>打开 outputs/demo 中的低模、质检图和 eval_metrics.json。源文件需使用内嵌 PNG 和 TEXCOORD_0。</p></article>
+    <article class="recipe" hidden><h3>安装图片建模与本地队列</h3><p>这一步会安装两个 Python 环境、模型代码及用户级 LaunchAgent。首次建模会下载所需权重，请先阅读模型许可。队列默认监听 127.0.0.1:18765。</p><pre><code>bash scripts/install_service.sh</code></pre><pre><code>python3 scripts/submit_job.py --image inputs/02_character_fox_knight.png --name fox --out-dir outputs/fox</code></pre><h3>批量生成</h3><pre><code>python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/batch --strict</code></pre><p>生成结果保存在自己的机器上。批量输出包括 glb_lowpoly、glb_40k、评测数据和 HTML 展厅。展厅的 Three.js 依赖从 CDN 加载。</p></article>
+    <article class="recipe" hidden><h3>从脚本生成静态资产</h3><p>仓库提供一个无需权重的小型例子。先生成分件模型，再用 Hullyeah 合并材质。独立运动的部件需要另行处理。</p><pre><code>bash scripts/setup_postprocess.sh</code></pre><pre><code>bash scripts/build_scene.sh examples/beacon.sculta outputs/beacon</code></pre><p>保留 source.glb 用于修改分件，baked.glb 用于预览合并结果。</p></article>
+  </section>
+  <section class="wrap" id="license"><h2>许可与适用范围</h2><div class="reading"><div><h3>代码与工具</h3><p>gizmodel 的自有代码采用 MIT。<a href="https://github.com/wrong-nebula/sculta/blob/v0.6.0/LICENSE">Sculta</a> 使用 MIT，<a href="https://github.com/wrong-nebula/hullyeah/blob/v0.4.0/LICENSE">Hullyeah</a> 可选 MIT 或 Apache-2.0。项目按 MIT 集成核心库。发布包含工具的软件时保留相应声明。</p></div><div><h3>模型与素材</h3><p><a href="https://github.com/VAST-AI-Research/TripoSG">TripoSG</a> 代码、预训练权重和输入素材分别适用各自授权。<a href="https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE">混元 3D 2.1 社区许可</a>有地域限制，协议不适用于欧盟、英国和韩国。使用前也请核对 <a href="https://huggingface.co/briaai/RMBG-1.4">RMBG-1.4</a> 的许可条件。</p></div></div></section>
+</main>
+<footer class="wrap"><strong>gizmodel</strong><span>模型在本机生成。本站只展示文档与实测结果。</span><a href="#top">回到顶部</a></footer>
+<dialog id="zoom"><form method="dialog"><b id="title"></b><button>关闭</button></form><img alt="" id="large"><div><button id="prev">上一方案</button><span id="count"></span><button id="next">下一方案</button></div></dialog>
+</body></html>

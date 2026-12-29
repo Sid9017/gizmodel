@@ -1,0 +1,397 @@
+--- a/src/mesh.rs
++++ b/src/mesh.rs
+@@ -64,6 +64,8 @@
+     pub roughness: f32,
+     /// Linear emissiveFactor `[r, g, b]`.
+     pub emissive: [f32; 3],
++    pub mr_tex: Option<Arc<Texture2D>>,
++    pub emissive_tex: Option<Arc<Texture2D>>,
+     /// Optional embedded baseColor/albedo texture belonging to this material.
+     pub albedo_tex: Option<Arc<Texture2D>>,
+ }
+@@ -76,6 +78,8 @@
+             metallic: 0.1,
+             roughness: 0.6,
+             emissive: [0.0, 0.0, 0.0],
++            mr_tex: None,
++            emissive_tex: None,
+             albedo_tex: None,
+         }
+     }
+@@ -543,6 +547,8 @@
+     pub albedo_png: Option<Vec<u8>>,
+     /// Packed glTF 2.0 ORM PNG (`R = AO`, `G = Roughness`, `B = Metallic`).
+     pub orm_png: Option<Vec<u8>>,
++    pub emissive_png: Option<Vec<u8>>,
++    pub emissive_strength: f64,
+ }
+ 
+ #[derive(Debug, Clone)]
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -442,6 +442,7 @@
+                 roughness: 0.25,
+                 emissive: [0.0, 0.0, 0.0],
+                 albedo_tex: None,
++                ..Default::default()
+             },
+             PbrMaterial {
+                 name: "rubber_grip".into(),
+@@ -450,6 +451,7 @@
+                 roughness: 0.90,
+                 emissive: [0.0, 0.0, 0.0],
+                 albedo_tex: None,
++                ..Default::default()
+             },
+         ];
+         high.tri_mat = high
+--- a/src/io.rs
++++ b/src/io.rs
+@@ -562,38 +562,33 @@
+                 .map(|s| s.to_string())
+                 .unwrap_or_else(|| format!("mat_{mi}"));
+             let pbr = jm.get("pbrMetallicRoughness");
+-            let mut albedo_tex: Option<Arc<Texture2D>> = None;
+-            if let Some(tex_idx) = pbr
+-                .and_then(|p| p.get("baseColorTexture"))
+-                .and_then(|t| t.get("index"))
+-                .and_then(|v| v.as_usize())
+-            {
+-                if let Some(img_idx) = textures_arr
+-                    .and_then(|ts| ts.get(tex_idx))
+-                    .and_then(|t| t.get("source"))
+-                    .and_then(|v| v.as_usize())
++            let mut texture = |info: Option<&JVal>| -> Result<Option<Arc<Texture2D>>, String> {
++                let Some(info) = info else { return Ok(None) };
++                if info.get("texCoord").and_then(JVal::as_usize).unwrap_or(0) != 0
++                    || info.get("extensions").and_then(|e| e.get("KHR_texture_transform")).is_some()
+                 {
+-                    if let Some(cached) = decoded_imgs.get(&img_idx) {
+-                        albedo_tex = Some(Arc::clone(cached));
+-                    } else if let Some(bv_idx) = images_arr
+-                        .and_then(|is| is.get(img_idx))
+-                        .and_then(|img| img.get("bufferView"))
+-                        .and_then(|v| v.as_usize())
+-                    {
+-                        if let Some(bv) = buffer_views.get(bv_idx) {
+-                            let b_off = bv.get("byteOffset").and_then(|v| v.as_usize()).unwrap_or(0);
+-                            let b_len = bv.get("byteLength").and_then(|v| v.as_usize()).unwrap_or(0);
+-                            if b_off.checked_add(b_len).map_or(false, |end| end <= bin.len()) {
+-                                if let Ok(tex) = decode_png(&bin[b_off..b_off + b_len]) {
+-                                    let arc = Arc::new(tex);
+-                                    decoded_imgs.insert(img_idx, Arc::clone(&arc));
+-                                    albedo_tex = Some(arc);
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
+-            }
++                    return Err(format!("{mname}: expected untransformed TEXCOORD_0"));
++                }
++                let tex = info.get("index").and_then(JVal::as_usize)
++                    .and_then(|i| textures_arr?.get(i)).ok_or("missing glTF texture")?;
++                let img_idx = tex.get("source").and_then(JVal::as_usize).ok_or("missing glTF image index")?;
++                if let Some(img) = decoded_imgs.get(&img_idx) {
++                    return Ok(Some(Arc::clone(img)));
++                }
++                let view = images_arr.and_then(|a| a.get(img_idx))
++                    .and_then(|img| img.get("bufferView")).and_then(JVal::as_usize)
++                    .and_then(|i| buffer_views.get(i)).ok_or("expected embedded PNG image")?;
++                let off = view.get("byteOffset").and_then(JVal::as_usize).unwrap_or(0);
++                let len = view.get("byteLength").and_then(JVal::as_usize).ok_or("missing image length")?;
++                let bytes = bin.get(off..off.checked_add(len).ok_or("invalid image length")?)
++                    .ok_or("glTF image outside buffer")?;
++                let img = Arc::new(decode_png(bytes).map_err(|e| format!("{mname}: expected embedded PNG: {e}"))?);
++                decoded_imgs.insert(img_idx, Arc::clone(&img));
++                Ok(Some(img))
++            };
++            let albedo_tex = texture(pbr.and_then(|p| p.get("baseColorTexture")))?;
++            let mr_tex = texture(pbr.and_then(|p| p.get("metallicRoughnessTexture")))?;
++            let emissive_tex = texture(jm.get("emissiveTexture"))?;
+             let base_color = pbr
+                 .and_then(|p| p.get("baseColorFactor"))
+                 .and_then(|v| v.as_arr())
+@@ -633,12 +628,16 @@
+                     ]
+                 })
+                 .unwrap_or([0.0, 0.0, 0.0]);
++            let strength = jm.get("extensions").and_then(|e| e.get("KHR_materials_emissive_strength"))
++                .and_then(|e| e.get("emissiveStrength")).and_then(JVal::as_f64).unwrap_or(1.0);
+             parsed_mats.push(PbrMaterial {
++                mr_tex,
++                emissive_tex,
+                 name: mname,
+                 base_color,
+                 metallic,
+                 roughness,
+-                emissive,
++                emissive: emissive.map(|v| v * strength as f32),
+                 albedo_tex,
+             });
+         }
+@@ -1401,7 +1400,8 @@
+ 
+         // Multi-material Forma assemblies share a single glTF 2.0 Packed ORM PNG (`R=AO, G=Roughness, B=Metallic`)
+         // across both `occlusionTexture` and `metallicRoughnessTexture` (1 draw call, zero duplicate image!).
+-        let use_packed_orm = multi_mat_source && br.orm_png.is_some();
++        // A single material may itself have spatially varying roughness and metalness.
++        let use_packed_orm = br.orm_png.is_some();
+         let occ_bytes: &[u8] = if use_packed_orm {
+             br.orm_png.as_deref().unwrap_or(&br.ao_png)
+         } else {
+@@ -1459,6 +1459,17 @@
+             )
+         };
+ 
++        let em = if let Some(png) = &br.emissive_png {
++            while bin.len() % 4 != 0 { bin.push(0); }
++            let offset = bin.len();
++            let view = bvs.len();
++            let index = images.len();
++            bin.extend_from_slice(png);
++            bvs.push(format!(r#"{{"buffer":0,"byteOffset":{offset},"byteLength":{}}}"#, png.len()));
++            images.push(format!(r#"{{"bufferView":{view},"mimeType":"image/png"}}"#));
++            textures.push(format!(r#"{{"sampler":0,"source":{index}}}"#));
++            format!(r#","emissiveFactor":[1,1,1],"emissiveTexture":{{"index":{index}}},"extensions":{{"KHR_materials_emissive_strength":{{"emissiveStrength":{}}}}}"#, br.emissive_strength)
++        } else { String::new() };
+         textures_chunk = format!(
+             r#""samplers":[{{"magFilter":9729,"minFilter":9987,"wrapS":33071,"wrapT":33071}}],"images":[{}],"textures":[{}],"#,
+             images.join(","),
+@@ -1469,7 +1480,6 @@
+         } else {
+             json_escape_str(&primary_mat.name)
+         };
+-        let em = if multi_mat_source { String::new() } else { fmt_emissive(primary_mat.emissive) };
+         materials_json.push(format!(
+             r#"{{"name":{mname},"pbrMetallicRoughness":{{{pbr_base}}},"normalTexture":{{"index":0}},"occlusionTexture":{{"index":1,"strength":1.0}}{em}}}"#
+         ));
+@@ -1495,7 +1505,12 @@
+ 
+     while bin.len() % 4 != 0 { bin.push(0); }
+ 
+-    let ext_chunk = if quantize {
++    let emission = is_baked && asset.bake_report.as_ref().is_some_and(|b| b.emissive_png.is_some());
++    let ext_chunk = if quantize && emission {
++        r#""extensionsUsed":["KHR_mesh_quantization","KHR_materials_emissive_strength"],"extensionsRequired":["KHR_mesh_quantization"],"#
++    } else if emission {
++        r#""extensionsUsed":["KHR_materials_emissive_strength"],"#
++    } else if quantize {
+         r#""extensionsUsed":["KHR_mesh_quantization"],"extensionsRequired":["KHR_mesh_quantization"],"#
+     } else {
+         ""
+--- a/src/bake.rs
++++ b/src/bake.rs
+@@ -331,7 +331,7 @@
+         return Err("bake_maps requires UVs on the mesh (run `| uv_pack()` first)".into());
+     }
+     let gpu_active = use_gpu && crate::gpu::gpu_available();
+-    let max_res = if gpu_active { 4096 } else { 1024 };
++    let max_res = if gpu_active { 4096 } else { 2048 };
+     let res = resolution.clamp(64, max_res);
+     let samples = samples.clamp(4, 64);
+     let w = res as usize;
+@@ -370,12 +370,12 @@
+     let corner_tangents = compute_seam_tangents(&low.verts, &low.tris, &low.uvs, &low_vnorms);
+ 
+     // Enable albedo baking whenever `high` has per-material/mesh albedo textures + UVs, vertex colors,
+-    // or >1 distinct PBR material (collapsing multi-material Forma assemblies into 1 draw call!).
+-    let has_mat_tex = high.materials.iter().any(|m| m.albedo_tex.is_some());
+-    let has_multi_mat = high.used_material_count() > 1;
+-    let bake_albedo = ((high.albedo_tex.is_some() || has_mat_tex) && high.has_uvs())
++    // or a factor-only material whose color must survive a target without material slots.
++    let has_mat_tex = high.albedo_tex.is_some();
++    let has_material = !high.materials.is_empty();
++    let bake_albedo = (has_mat_tex && high.has_uvs())
+         || high.has_colors()
+-        || has_multi_mat;
++        || has_material;
+     let hemi_dirs = if ao_mode == AoMode::Raytrace {
+         fibonacci_cosine_hemisphere(samples)
+     } else {
+@@ -483,6 +483,9 @@
+     let mut norm_rgb = vec![128u8; total_px * 3];
+     let mut ao_rgb = vec![255u8; total_px * 3];
+     let mut orm_rgb = vec![0u8; total_px * 3];
++    let peak = high.materials.iter().flat_map(|m| m.emissive).fold(0.0f32, f32::max);
++    let emissive_strength = peak.max(1.0) as f64;
++    let mut emission = (peak > 0.0).then(|| vec![0u8; total_px * 3]);
+     let mut albedo_rgb = if bake_albedo { Some(vec![0u8; total_px * 3]) } else { None };
+     let mut mask = vec![false; total_px];
+ 
+@@ -492,6 +495,7 @@
+                       l_ao: &mut [u8],
+                       l_orm: &mut [u8],
+                       mut l_alb: Option<&mut [u8]>,
++                      mut l_em: Option<&mut [u8]>,
+                       l_mask: &mut [bool]|
+      -> (usize, f64, f64, Vec<(usize, crate::gpu::GpuTexel)>) {
+         for p in l_norm.chunks_exact_mut(3) {
+@@ -634,10 +638,14 @@
+                             l_ao[idx * 3 + 1] = ao_u8;
+                             l_ao[idx * 3 + 2] = ao_u8;
+ 
+-                            let (rough, metal) = if let Some((hi_ti, _)) = hi_hit {
+-                                high.tri_material(hi_ti)
+-                                    .map(|m| (m.roughness as f64, m.metallic as f64))
+-                                    .unwrap_or((0.6, 0.1))
++                            let (rough, metal) = if let Some((ti, bary)) = hi_hit {
++                                let (mr, glow) = sample_pbr(high, ti, bary);
++                                if let Some(buf) = l_em.as_deref_mut() {
++                                    for c in 0..3 {
++                                        buf[idx * 3 + c] = (linear_to_srgb(glow[c] / emissive_strength) * 255.0).round() as u8;
++                                    }
++                                }
++                                mr
+                             } else {
+                                 low.tri_material(bt.ti)
+                                     .map(|m| (m.roughness as f64, m.metallic as f64))
+@@ -670,7 +678,7 @@
+         {
+             let workers = crate::parallel::worker_count().min((h + 15) / 16).max(1);
+             if workers <= 1 {
+-                let (b, a, n, gt) = bake_chunk(0, h, &mut norm_rgb, &mut ao_rgb, &mut orm_rgb, albedo_rgb.as_deref_mut(), &mut mask);
++                let (b, a, n, gt) = bake_chunk(0, h, &mut norm_rgb, &mut ao_rgb, &mut orm_rgb, albedo_rgb.as_deref_mut(), emission.as_deref_mut(), &mut mask);
+                 (b, a, n, vec![gt])
+             } else {
+                 let rows_per = (h + workers - 1) / workers;
+@@ -680,6 +688,7 @@
+                     let mut rem_ao = ao_rgb.as_mut_slice();
+                     let mut rem_orm = orm_rgb.as_mut_slice();
+                     let mut rem_alb = albedo_rgb.as_deref_mut();
++                    let mut rem_em = emission.as_deref_mut();
+                     let mut rem_mask = mask.as_mut_slice();
+                     let mut ys = 0usize;
+                     while ys < h {
+@@ -702,8 +711,13 @@
+                         } else {
+                             None
+                         };
++                        let cem = rem_em.take().map(|sl| {
++                            let (c, rest) = sl.split_at_mut(rgb_cnt);
++                            rem_em = Some(rest);
++                            c
++                        });
+                         let f = &bake_chunk;
+-                        handles.push(s.spawn(move || f(ys, ye, cn, ca, co, calb, cm)));
++                        handles.push(s.spawn(move || f(ys, ye, cn, ca, co, calb, cem, cm)));
+                         ys = ye;
+                     }
+                     let mut tb = 0usize;
+@@ -723,7 +737,7 @@
+         }
+         #[cfg(target_arch = "wasm32")]
+         {
+-            let (b, a, n, gt) = bake_chunk(0, h, &mut norm_rgb, &mut ao_rgb, &mut orm_rgb, albedo_rgb.as_deref_mut(), &mut mask);
++            let (b, a, n, gt) = bake_chunk(0, h, &mut norm_rgb, &mut ao_rgb, &mut orm_rgb, albedo_rgb.as_deref_mut(), emission.as_deref_mut(), &mut mask);
+             (b, a, n, vec![gt])
+         }
+     };
+@@ -787,6 +801,7 @@
+         &mut ao_rgb,
+         &mut orm_rgb,
+         albedo_rgb.as_deref_mut(),
++        emission.as_deref_mut(),
+         &mut mask,
+         w,
+         h,
+@@ -826,6 +841,8 @@
+         ao_png,
+         albedo_png,
+         orm_png,
++        emissive_png: emission.map(|rgb| encode_png(res, res, &rgb)),
++        emissive_strength,
+     })
+ }
+ 
+@@ -880,7 +897,7 @@
+         .unwrap_or([1.0, 1.0, 1.0]);
+     let mut has_any = mat.is_some();
+ 
+-    let tex_opt = mat.and_then(|m| m.albedo_tex.as_ref()).or(high.albedo_tex.as_ref());
++    let tex_opt = mat.map_or(high.albedo_tex.as_ref(), |m| m.albedo_tex.as_ref());
+     if let Some(tex) = tex_opt {
+         if let Some(uv3) = high.uvs.get(tri_idx) {
+             let u = uv3[0].x * bary[0] + uv3[1].x * bary[1] + uv3[2].x * bary[2];
+@@ -910,6 +927,29 @@
+     } else {
+         [0.74, 0.78, 0.84]
+     }
++}
++
++// Use exactly the same hit and source UV as the albedo pass. glTF stores
++// roughness/metalness as linear G/B; emissive RGB and base color are sRGB.
++fn sample_pbr(high: &Mesh, ti: usize, bary: [f64; 3]) -> ((f64, f64), [f64; 3]) {
++    let Some(m) = high.tri_material(ti) else { return ((0.6, 0.1), [0.0; 3]) };
++    let mut rough = m.roughness as f64;
++    let mut metal = m.metallic as f64;
++    let mut glow = m.emissive.map(f64::from);
++    if let Some(uv) = high.uvs.get(ti) {
++        let u = uv[0].x * bary[0] + uv[1].x * bary[1] + uv[2].x * bary[2];
++        let v = 1.0 - (uv[0].y * bary[0] + uv[1].y * bary[1] + uv[2].y * bary[2]);
++        if let Some(tex) = &m.mr_tex {
++            let pixel = tex.sample_bilinear(u, v);
++            rough *= pixel[1];
++            metal *= pixel[2];
++        }
++        if let Some(tex) = &m.emissive_tex {
++            let pixel = tex.sample_bilinear(u, v);
++            for c in 0..3 { glow[c] *= srgb_to_linear(pixel[c]); }
++        }
++    }
++    ((rough, metal), glow)
+ }
+ 
+ /// Compute area-weighted per-seam-vertex orthonormal tangent frames `(tangent, handedness)`
+@@ -1018,6 +1058,7 @@
+     ao: &mut [u8],
+     orm: &mut [u8],
+     mut albedo: Option<&mut [u8]>,
++    mut emission: Option<&mut [u8]>,
+     mask: &mut [bool],
+     w: usize,
+     h: usize,
+@@ -1064,6 +1105,7 @@
+         a: u8,
+         o: [u8; 3],
+         c: [u8; 3],
++        e: [u8; 3],
+     }
+ 
+     let mut writes: Vec<WritePix> = Vec::with_capacity(frontier.len());
+@@ -1086,6 +1128,7 @@
+ 
+             let (mut nr, mut ng, mut nb, mut ar) = (0u32, 0u32, 0u32, 0u32);
+             let (mut or_r, mut or_g, mut or_b) = (0u32, 0u32, 0u32);
++            let mut glow = [0u32; 3];
+             let (mut cr, mut cg, mut cb) = (0u32, 0u32, 0u32);
+             let mut cnt = 0u32;
+ 
+@@ -1102,6 +1145,9 @@
+                         or_r += orm[o3] as u32;
+                         or_g += orm[o3 + 1] as u32;
+                         or_b += orm[o3 + 2] as u32;
++                        if let Some(ref em) = emission {
++                            for c in 0..3 { glow[c] += em[o3 + c] as u32; }
++                        }
+                         if let Some(ref alb) = albedo {
+                             cr += alb[o3] as u32;
+                             cg += alb[o3 + 1] as u32;
+@@ -1120,6 +1166,7 @@
+                     n: [(nr / cnt) as u8, (ng / cnt) as u8, (nb / cnt) as u8],
+                     a: (ar / cnt) as u8,
+                     o: [(or_r / cnt) as u8, (or_g / cnt) as u8, (or_b / cnt) as u8],
++                    e: glow.map(|sum| (sum / cnt) as u8),
+                     c: if albedo.is_some() {
+                         [(cr / cnt) as u8, (cg / cnt) as u8, (cb / cnt) as u8]
+                     } else {
+@@ -1140,6 +1187,9 @@
+             orm[o3] = wp.o[0];
+             orm[o3 + 1] = wp.o[1];
+             orm[o3 + 2] = wp.o[2];
++            if let Some(ref mut em) = emission {
++                em[o3..o3 + 3].copy_from_slice(&wp.e);
++            }
+             if let Some(ref mut alb) = albedo {
+                 alb[o3] = wp.c[0];
+                 alb[o3 + 1] = wp.c[1];

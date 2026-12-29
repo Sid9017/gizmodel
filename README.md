@@ -1,8 +1,10 @@
 # gizmodel
 
+**简体中文** · [English](README.en.md)
+
 在 Apple Silicon Mac 上把参考图、现有 GLB 或 Sculta 脚本变成适合游戏的静态低模。默认后处理由 **Sculta 0.6.0** 和带本地 PBR 补丁的 **Hullyeah 0.4.0** 完成，无需安装 Blender。
 
-[中文官网](https://sid9017.github.io/gizmodel/) · [English](https://sid9017.github.io/gizmodel/en.html) · [离线页面](docs/index.html) · [PBR 工具](tools/pbr/README.md) · [使用许可](THIRD_PARTY.md) · [贡献指南](CONTRIBUTING.md)
+[中文官网](https://sid9017.github.io/gizmodel/) · [离线页面](docs/index.html) · [PBR 工具](tools/pbr/README.md) · [使用许可](THIRD_PARTY.md) · [贡献指南](CONTRIBUTING.md)
 
 | 从哪里开始 | 本机流程 | 产物 |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ bash scripts/build_scene.sh examples/beacon.sculta outputs/beacon
 
 ### 处理已有高模
 
-将带贴图的静态文件放在 `textured.glb`。使用内嵌 PNG 和 `TEXCOORD_0`。这里不需要启动服务。
+先按上面的步骤安装后处理工具，再把带贴图的静态模型放在仓库根目录，命名为 `textured.glb`。模型需使用内嵌 PNG 和 `TEXCOORD_0`。处理已有高模无需启动服务。
 
 ```bash
 ~/.local/gizmodel-runtime/venv-hunyuan/bin/python scripts/eval_native.py --glb textured.glb --out-dir outputs/demo --retopo-target 6000 --bake-size 1024
@@ -87,7 +89,7 @@ python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/ba
 | Hullyeah 本地补丁 | 5.41 | 与基准共用 |
 | Sculta + Hullyeah 本地补丁 | 5.60 | 独立生成 |
 
-- [实测数据](docs/measurements.js)和 [交互页面](docs/index.html) 可下载到本地查看。早期三种参考图的生成对比见 [历史报告](results/REPORT.md) 和[复现方法](experiments/blender/README.md)。
+- 下载完整仓库后，可在本地打开[交互页面](docs/index.html)或查看[实测数据](docs/measurements.js)。早期三种参考图的生成对比见[历史报告](results/REPORT.md)和[复现方法](experiments/blender/README.md)。
 - 仅处理可信的静态几何。网格合并会丢失部件层级。暂不支持骨骼、动画、多套 UV、外部纹理、JPEG 或 KTX2。目标引擎需支持 `KHR_materials_emissive_strength` 才能还原高亮发光。
 - 原始 AI 网格可能不水密，Sculta 使用非严格模式并保留诊断。请查阅 `sculta.log` 和 `eval_metrics.json`。没有执行 QuadriFlow。烘焙版法线取自几何，未转移源法线图。评测数据不代表实际游戏帧率。
 
@@ -98,7 +100,7 @@ python3 scripts/run_batch.py --manifest batches/sample.yaml --out-dir outputs/ba
 - `GET /api/health` 显示运行环境、工具状态和队列。`GET /api/jobs` 列出最近任务。
 - `POST /api/jobs` 接受 JSON 或表单。`GET /api/jobs/<id>` 返回进度和产物链接。用 `GIZMODEL_URL` 指定本地客户端地址。
 - 服务允许读取本机文件和获取 URL，只应在可信的本机环境使用。不要将端口或运行目录暴露到公网。静态说明站只需发布 `docs/`。
-- 安装器会注册开机任务。先等队列清空，再按需停止任务，历史模型仍保存在运行目录。
+- 安装器会注册登录时启动的 LaunchAgent。等队列清空后，可用以下命令停止服务。历史模型仍保存在运行目录。
 
 ```bash
 launchctl bootout "gui/$(id -u)/dev.gizmodel.service"
